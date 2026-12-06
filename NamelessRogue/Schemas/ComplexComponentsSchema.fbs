@@ -1,11 +1,11 @@
-// FlatSharp 7.9.0 schema for Phase 4 - Complex Runtime Components
+// FlatSharp 7.9.0 schema for Complex Runtime Components
 attribute "fs_serializer";
 attribute "fs_vector";
 
 namespace NamelessRogue.Serialization.Schemas;
 
 // ============================================================================
-// Phase 4 Enums (TerrainTypes, Biomes)
+// Enums (TerrainTypes, Biomes)
 // ============================================================================
 
 enum TerrainTypes : byte {
@@ -70,7 +70,7 @@ struct BoundingBox {
 }
 
 // ============================================================================
-// Tile Component (Phase 4)
+// Tile
 // ============================================================================
 
 table TileTable (fs_serializer) {
@@ -82,7 +82,7 @@ table TileTable (fs_serializer) {
 }
 
 // ============================================================================
-// Chunk Component (Phase 4)
+// Chunk
 // ============================================================================
 
 table ChunkTable (fs_serializer) {
@@ -103,7 +103,7 @@ table ChunkTable (fs_serializer) {
 }
 
 // ============================================================================
-// ChunkData Component (Phase 4)
+// ChunkData
 // ============================================================================
 
 table ChunkDataTable (fs_serializer) {
@@ -114,7 +114,7 @@ table ChunkDataTable (fs_serializer) {
 }
 
 // ============================================================================
-// ProjectileComponent (Phase 4)
+// ProjectileComponent
 // ============================================================================
 
 table ProjectileComponentTable (fs_serializer) {
@@ -130,7 +130,7 @@ table ProjectileComponentTable (fs_serializer) {
 }
 
 // ============================================================================
-// AnimatedSpriteObject (Phase 4)
+// AnimatedSpriteObject
 // ============================================================================
 
 enum AnimationType : int {
@@ -149,7 +149,7 @@ table AnimatedSpriteObjectTable (fs_serializer) {
 }
 
 // ============================================================================
-// Camera3D (Phase 4)
+// Camera3D
 // ============================================================================
 
 table Camera3DTable (fs_serializer) {
@@ -169,7 +169,7 @@ table Camera3DTable (fs_serializer) {
 }
 
 // ============================================================================
-// Geometry3D (Phase 4) - excludes Texture2D, VertexBuffer, IndexBuffer
+// Geometry3D - excludes Texture2D, VertexBuffer, IndexBuffer
 // ============================================================================
 
 table Geometry3DTable (fs_serializer) {
@@ -185,7 +185,7 @@ table Geometry3DTable (fs_serializer) {
 }
 
 // ============================================================================
-// Chunk3dGeometryHolder (Phase 4)
+// Chunk3dGeometryHolder
 // ============================================================================
 
 table Chunk3dGeometryHolderTable (fs_serializer) {
@@ -195,7 +195,7 @@ table Chunk3dGeometryHolderTable (fs_serializer) {
 }
 
 // ============================================================================
-// FlowNode (Phase 4)
+// FlowNode
 // ============================================================================
 
 table FlowNodeTable (fs_serializer) {
@@ -209,7 +209,7 @@ table FlowNodeTable (fs_serializer) {
 }
 
 // ============================================================================
-// FlowMoveComponent (Phase 4)
+// FlowMoveComponent
 // ============================================================================
 
 enum PedestrianAiState : int {
@@ -231,7 +231,7 @@ table FlowMoveComponentTable (fs_serializer) {
 }
 
 // ============================================================================
-// FlowPathTuple (Phase 4)
+// FlowPathTuple
 // ============================================================================
 
 table FlowPathTupleTable (fs_serializer) {
@@ -243,7 +243,7 @@ table FlowPathTupleTable (fs_serializer) {
 }
 
 // ============================================================================
-// AStarListPath (Phase 4)
+// AStarListPath
 // ============================================================================
 
 table AStarListPathTable (fs_serializer) {
@@ -257,7 +257,7 @@ table AStarListPathTable (fs_serializer) {
 }
 
 // ============================================================================
-// GameInstance (Phase 4) - excludes InternalRandom, TerrainGenerator
+// GameInstance - excludes InternalRandom, TerrainGenerator
 // ============================================================================
 
 table GameInstanceTable (fs_serializer) {

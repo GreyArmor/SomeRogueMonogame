@@ -13,6 +13,7 @@ using NamelessRogue.Engine.Generation.World;
 using NamelessRogue.Engine.Generation.World.TerrainFeatures;
 using NamelessRogue.Engine.Infrastructure;
 using NamelessRogue.Engine.Serialization;
+using NamelessRogue.Serialization;
 using NamelessRogue.Engine.Utility;
 using SharpDX.DirectWrite;
 using BoundingBox = Microsoft.Xna.Framework.BoundingBox;
@@ -361,7 +362,7 @@ namespace NamelessRogue.Engine.Components.ChunksAndTiles
                     }
                 }
 
-                if (!LoadFromDisk())
+                if (!LoadFromDisk(out var deserializedChunk))
                 {
                     FillWithTiles(chunkContainer.GetWorldGenerator(),chunkContainer.WorldMap);
                     this.JustCreated = true;
@@ -383,8 +384,36 @@ namespace NamelessRogue.Engine.Components.ChunksAndTiles
         public Tile[][][] ChunkTiles { get => chunkTiles; set => chunkTiles = value; }
 
         //TODO: serialization
-        private bool LoadFromDisk()
+        private bool LoadFromDisk(out Chunk deserializedChunk)
         {
+			deserializedChunk = null;
+            return false;
+			var appPath = System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData);
+            var chunkDir = Path.Combine(appPath, "NamelessRogue", "Chunks");
+			
+			var fileName = $"{worldPositionBottomLeftCorner.Y}_{worldPositionBottomLeftCorner.X}";
+            var fullPath = Path.Combine(chunkDir, fileName + SaveLoadFormat.Magic.ToLower());
+
+            if (!SaveLoadFormat.IsValidSaveFile(Path.ChangeExtension(fullPath, ".nrws")))
+            {
+               return false;
+            }
+            try
+            {
+                var payload = SaveLoadFormat.ReadGameFile(Path.ChangeExtension(fullPath, ".nrws"));
+                var context = new SerializationContext();
+                var deserialized = ComplexPartsSerializer.DeserializeChunk(payload, typeof(Chunk), context);
+                if (deserialized is Chunk loadedChunk)
+                {
+                    deserializedChunk = deserialized;
+					return true;
+                }
+            }
+            catch (Exception)
+            {
+                // Fall through to generate new tiles
+            }
+
             return false;
         }
 
@@ -410,15 +439,28 @@ namespace NamelessRogue.Engine.Components.ChunksAndTiles
 
 
         public void Deactivate()
-        {
-            //todo: do not unload chunks for now, just deactivate
-
-            //String appPath = System.IO.Directory.GetCurrentDirectory();
-            //SaveManager.SaveChunk(appPath + "\\Chunks", this,
-            //        worldPositionBottomLeftCorner.Y + "_" + worldPositionBottomLeftCorner.X);
-
+        { 
             isActive = false;
-            //	chunkTiles = null;
+            return;
+            // Save chunk to disk before deactivating
+            var appPath = System.Environment.GetFolderPath(System.Environment.SpecialFolder.ApplicationData);
+            var chunkDir = Path.Combine(appPath, "NamelessRogue", "Chunks");
+            Directory.CreateDirectory(chunkDir);
+
+            var fileName = $"{worldPositionBottomLeftCorner.Y}_{worldPositionBottomLeftCorner.X}";
+            try
+            {
+                var context = new SerializationContext();
+                var payload = ComplexPartsSerializer.SerializeChunk(this, context);
+                var fullPath = Path.Combine(chunkDir, fileName + SaveManager.SaveExtension);
+                SaveLoadFormat.WriteChunkFile(fullPath, payload, compress: true);
+            }
+            catch (Exception)
+            {
+                // Ignore chunk save failures — chunk still deactivates
+            }
+
+           
         }
 
         public void SetTile(int x, int y, int z, Tile tile)

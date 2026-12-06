@@ -143,8 +143,8 @@
 
 ---
 
-## Phase 5 - Save/Load Manager Integration
 
+## Phase 5 - Save/Load Manager Integration
 **Goal**: Integrate serialization into the game's save/load workflow.
 
 **Tasks**:
@@ -160,6 +160,7 @@
 6. Add save/load hooks in game lifecycle (menu save, auto-save, chunk persistence)
 7. Create NamelessRogueEditorDataTypes serialization support for editor save files
 
+## Phase 6 - Save/Load Manager Integration
 **Incremental/Diff Save Support**:
 1. Add `SerializeVersion` attribute to component classes tracking schema version
 2. Implement `ComponentSnapshot` class storing previous state hash per entity

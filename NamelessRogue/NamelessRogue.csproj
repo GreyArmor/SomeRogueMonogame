@@ -233,6 +233,18 @@
     <Folder Include="Content\obj\Windows\AnimatedCharacters\" />
     <Folder Include="Engine\Generation\Editor\" />
   </ItemGroup>
+    <ItemGroup>
+        <PackageReference Include="FlatSharp.Compiler" Version="7.9.0">
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="FlatSharp.Runtime" Version="7.9.0" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <FlatSharpSchema Include="Schemas\*.fbs" />
+    </ItemGroup>
+    
   <Target Name="RestoreDotnetTools" BeforeTargets="Restore">
     <Message Text="Restoring dotnet tools" Importance="High" />
     <Exec Command="dotnet tool restore" />
