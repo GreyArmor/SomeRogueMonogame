@@ -1,0 +1,270 @@
+// FlatSharp 7.9.0 schema for Phase 4 - Complex Runtime Components
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+// ============================================================================
+// Phase 4 Enums (TerrainTypes, Biomes)
+// ============================================================================
+
+enum TerrainTypes : byte {
+	Nothingness = 0,
+	Dirt = 1,
+	Road = 2,
+	Water = 3,
+	Grass = 4,
+	PaintedAsphault = 5,
+	SidewalkPoor = 6,
+	SidewalkMiddle = 7,
+	SidewalkRich = 8,
+	AsphaultPoor = 9,
+	AsphaultMiddle = 10,
+	AsphaultRich = 11,
+	IndoorHex = 12,
+	ConcreteTiles = 13,
+	CrossroadsVertical = 14,
+	CrossroadsHorizontal = 15,
+}
+
+enum Biomes : byte {
+	None = 0,
+	Forest = 1,
+	Swamp = 2,
+	Desert = 3,
+	Lake = 4,
+	River = 5,
+	Jungle = 6,
+	Tundra = 7,
+	SnowDesert = 8,
+	Mountain = 9,
+	Hills = 10,
+	Plains = 11,
+	Beach = 12,
+	Sea = 13,
+	Savannah = 14,
+}
+
+// ============================================================================
+// MonoGame Type Replacements (decomposed to primitives)
+// ============================================================================
+
+struct Vector3 {
+	X: float;
+	Y: float;
+	Z: float;
+}
+
+struct Vector2 {
+	X: float;
+	Y: float;
+}
+
+struct BoundingBox {
+	MinX: float;
+	MinY: float;
+	MinZ: float;
+	MaxX: float;
+	MaxY: float;
+	MaxZ: float;
+}
+
+// ============================================================================
+// Tile Component (Phase 4)
+// ============================================================================
+
+table TileTable (fs_serializer) {
+	Terrain: TerrainTypes = Nothingness;
+	Biome: Biomes = None;
+	IsVisible: bool = false;
+	IsRemembered: bool = false;
+	TilesetPosition: string;
+}
+
+// ============================================================================
+// Chunk Component (Phase 4)
+// ============================================================================
+
+table ChunkTable (fs_serializer) {
+	ChunkSize: int = 16;
+	ChunkHeight: int = 32;
+	WorldPositionBottomLeftX: int;
+	WorldPositionBottomLeftY: int;
+	BoundingBoxMinX: float;
+	BoundingBoxMinY: float;
+	BoundingBoxMinZ: float;
+	BoundingBoxMaxX: float;
+	BoundingBoxMaxY: float;
+	BoundingBoxMaxZ: float;
+	TileData: [uint];
+	NonGroundPassable: bool = true;
+	IsAnyEntities: bool = false;
+	JustCreated: bool = false;
+}
+
+// ============================================================================
+// ChunkData Component (Phase 4)
+// ============================================================================
+
+table ChunkDataTable (fs_serializer) {
+	IdLow: ulong;
+	IdHigh: ulong;
+	WorldMapResolution: int;
+	ChunkCoordinates: [int];
+}
+
+// ============================================================================
+// ProjectileComponent (Phase 4)
+// ============================================================================
+
+table ProjectileComponentTable (fs_serializer) {
+	FromX: int;
+	FromY: int;
+	FromZ: int;
+	ToX: int;
+	ToY: int;
+	ToZ: int;
+	Speed: float;
+	FramesToReachDestination: int;
+	CurrentFrame: int;
+}
+
+// ============================================================================
+// AnimatedSpriteObject (Phase 4)
+// ============================================================================
+
+enum AnimationType : int {
+	Idle = 0,
+	Walk = 1,
+	Attack = 2,
+	Special = 3,
+}
+
+table AnimatedSpriteObjectTable (fs_serializer) {
+	SpritePath: string;
+	InfiniteAnimation: bool = false;
+	CurrentAnimation: string;
+	CurrentAnimationTimeLeft: int;
+	IdleAnimationType: AnimationType = Idle;
+}
+
+// ============================================================================
+// Camera3D (Phase 4)
+// ============================================================================
+
+table Camera3DTable (fs_serializer) {
+	PositionX: float;
+	PositionY: float;
+	PositionZ: float;
+	LookX: float;
+	LookY: float;
+	LookZ: float;
+	UpX: float;
+	UpY: float;
+	UpZ: float;
+	LeftrightRot: float;
+	UpdownRot: float;
+	RotationSpeed: float;
+	MoveSpeed: float;
+}
+
+// ============================================================================
+// Geometry3D (Phase 4) - excludes Texture2D, VertexBuffer, IndexBuffer
+// ============================================================================
+
+table Geometry3DTable (fs_serializer) {
+	Vertices: [Vector3];
+	Indices: [int];
+	TriangleCount: int;
+	BoundsMinX: float;
+	BoundsMinY: float;
+	BoundsMinZ: float;
+	BoundsMaxX: float;
+	BoundsMaxY: float;
+	BoundsMaxZ: float;
+}
+
+// ============================================================================
+// Chunk3dGeometryHolder (Phase 4)
+// ============================================================================
+
+table Chunk3dGeometryHolderTable (fs_serializer) {
+	ChunkGeometriesKeysX: [int];
+	ChunkGeometriesKeysY: [int];
+	TerrainGeometryIds: [string];
+}
+
+// ============================================================================
+// FlowNode (Phase 4)
+// ============================================================================
+
+table FlowNodeTable (fs_serializer) {
+	CoordinateX: int;
+	CoordinateY: int;
+	Occupied: bool = false;
+	IntegrationValue: int;
+	Cost: int;
+	NextCoordinateX: int;
+	NextCoordinateY: int;
+}
+
+// ============================================================================
+// FlowMoveComponent (Phase 4)
+// ============================================================================
+
+enum PedestrianAiState : int {
+	Start = 0,
+	Wait = 1,
+	Move = 2,
+	WaitForCrossing = 3,
+	CrossingMove = 4,
+	Finished = 5,
+}
+
+table FlowMoveComponentTable (fs_serializer) {
+	CurrentPathIndex: int;
+	PathChain: [int];
+	PathId: int;
+	ToX: int;
+	ToY: int;
+	CurrentState: PedestrianAiState = Start;
+}
+
+// ============================================================================
+// FlowPathTuple (Phase 4)
+// ============================================================================
+
+table FlowPathTupleTable (fs_serializer) {
+	ShortPathFinalX: int;
+	ShortPathFinalY: int;
+	FullPathFinalX: int;
+	FullPathFinalY: int;
+	IsCalculated: bool = false;
+}
+
+// ============================================================================
+// AStarListPath (Phase 4)
+// ============================================================================
+
+table AStarListPathTable (fs_serializer) {
+	PointsX: [int];
+	PointsY: [int];
+	FromX: int;
+	FromY: int;
+	ToX: int;
+	ToY: int;
+	IsCalculated: bool = false;
+}
+
+// ============================================================================
+// GameInstance (Phase 4) - excludes InternalRandom, TerrainGenerator
+// ============================================================================
+
+table GameInstanceTable (fs_serializer) {
+	SchemaVersion: uint = 4;
+	Seed: int;
+	Turn: int;
+	WorldMapResolution: int = 500;
+	CultureTemplateName: string;
+	CultureCityNames: [string];
+}

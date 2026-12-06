@@ -92,18 +92,3 @@ public static class SerializationExtensions
         }
     }
 }
-
-/// <summary>
-/// Attribute to mark members that should be excluded from serialization.
-/// Used for runtime-only state (e.g., Graphics, InternalRandom, TerrainGenerator).
-/// </summary>
-[AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = false)]
-public sealed class SerializationFilterAttribute : Attribute
-{
-    public string Reason { get; }
-
-    public SerializationFilterAttribute(string reason = "Runtime-only state")
-    {
-        Reason = reason;
-    }
-}

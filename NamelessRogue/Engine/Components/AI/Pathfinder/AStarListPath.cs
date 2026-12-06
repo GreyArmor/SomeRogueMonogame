@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 
 namespace NamelessRogue.Engine.Components.AI.Pathfinder
 {
-    internal class AStarListPath : IPathModel
+    public class AStarListPath : IPathModel
     {
 
         public List<Point> Points { get; set; } = new List<Point>();

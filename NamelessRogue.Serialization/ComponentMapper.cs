@@ -32,6 +32,7 @@ public static class ComponentMapper
             {
                 if (!_initialized)
                 {
+                    // Phase 3 - Collection Components
                     Register<CharacterStats, Schemas.CharacterStatsCollection>();
                     Register<AssociatedBuffs, Schemas.AssociatedBuffsCollection>();
                     Register<ItemsHolder, Schemas.ItemsHolderCollection>();
@@ -46,6 +47,22 @@ public static class ComponentMapper
                     Register<Building, Schemas.BuildingCollection>();
                     Register<DroppedItemsComponent, Schemas.DroppedItemsComponentTable>();
                     Register<Character, Schemas.CharacterCollection>();
+
+                    // Phase 4 - Complex Runtime Components
+     //               Register<NamelessRogue.Engine.Components.ChunksAndTiles.Tile, Schemas.TileTable>();
+     //               Register<NamelessRogue.Engine.Components.ChunksAndTiles.Chunk, Schemas.ChunkTable>();
+     //               Register<NamelessRogue.Engine.Components.ChunksAndTiles.ChunkData, Schemas.ChunkDataTable>();
+					//Register<NamelessRogue.Engine.Components.AI.Pathfinder.FlowPathTuple, Schemas.FlowPathTupleTable>();
+					//Register<NamelessRogue.Engine.Components.AI.Pathfinder.AStarListPath, Schemas.AStarListPathTable>();
+
+					//Register<NamelessRogue.Engine.Components.Physical.ProjectileComponent, Schemas.ProjectileComponentTable>();
+     //               Register<NamelessRogue.Engine.Components.Environment.AnimatedSpriteObject, Schemas.AnimatedSpriteObjectTable>();
+     //               Register<NamelessRogue.Engine.Components._3D.Camera3D, Schemas.Camera3DTable>();
+     //               Register<NamelessRogue.Engine.Components.Geometry3D, Schemas.Geometry3DTable>();
+     //               Register<NamelessRogue.Engine.Components._3D.Chunk3dGeometryHolder, Schemas.Chunk3dGeometryHolderTable>();
+     //               Register<NamelessRogue.Engine.Components.AI.Pathfinder.FlowMoveComponent, Schemas.FlowMoveComponentTable>();
+     //               Register<NamelessRogue.Engine.Generation.GameInstance, Schemas.GameInstanceTable>();
+
                     _initialized = true;
                 }
             }
@@ -138,6 +155,20 @@ public static class ComponentMapper
         if (component is DroppedItemsComponent dic) return SerializeDroppedItemsComponent(dic, instance);
         if (component is Character c) return SerializeCharacter(c, instance);
 
+        // Phase 4 dispatch
+        //if (component is NamelessRogue.Engine.Components.ChunksAndTiles.Tile tile) return Phase4Serializers.SerializeTile(tile, context);
+        //if (component is NamelessRogue.Engine.Components.ChunksAndTiles.Chunk chunk) return Phase4Serializers.SerializeChunk(chunk, context);
+        //if (component is NamelessRogue.Engine.Components.ChunksAndTiles.ChunkData chunkData) return Phase4Serializers.SerializeChunk(chunkData, context);
+        //if (component is NamelessRogue.Engine.Components.Physical.ProjectileComponent proj) return Phase4Serializers.SerializeProjectileComponent(proj, context);
+        //if (component is NamelessRogue.Engine.Components.Environment.AnimatedSpriteObject sprite) return Phase4Serializers.SerializeAnimatedSpriteObject(sprite, context);
+        //if (component is NamelessRogue.Engine.Components._3D.Camera3D cam) return Phase4Serializers.SerializeCamera3D(cam, context);
+        //if (component is NamelessRogue.Engine.Components.Geometry3D geo) return Phase4Serializers.SerializeGeometry3D(geo, context);
+        //if (component is NamelessRogue.Engine.Components._3D.Chunk3dGeometryHolder chunkGeo) return Phase4Serializers.SerializeChunk3dGeometryHolder(chunkGeo, context);
+        //if (component is NamelessRogue.Engine.Components.AI.Pathfinder.FlowMoveComponent flow) return Phase4Serializers.SerializeFlowMoveComponent(flow, context);
+        //if (component is NamelessRogue.Engine.Components.AI.Pathfinder.FlowPathTuple flowTuple) return Phase4Serializers.SerializeFlowPathTuple(flowTuple, context);
+        //if (component is NamelessRogue.Engine.Components.AI.Pathfinder.AStarListPath aStar) return Phase4Serializers.SerializeAStarListPath(aStar, context);
+        //if (component is NamelessRogue.Engine.Generation.GameInstance gameInst) return Phase4Serializers.SerializeGameInstance(gameInst, context);
+
         var props = componentType.GetProperties(BindingFlags.Public | BindingFlags.Instance);
         foreach (var prop in props)
         {
@@ -175,6 +206,19 @@ public static class ComponentMapper
         else if (componentType == typeof(Building)) MapBuilding(table, instance, context);
         else if (componentType == typeof(DroppedItemsComponent)) MapDroppedItemsComponent(table, instance);
         else if (componentType == typeof(Character)) MapCharacter(table, instance);
+        // Phase 4 dispatch
+        //else if (componentType == typeof(NamelessRogue.Engine.Components.ChunksAndTiles.Tile)) instance = Phase4Serializers.DeserializeTile(data, componentType, context);
+        //else if (componentType == typeof(NamelessRogue.Engine.Components.ChunksAndTiles.Chunk)) instance = Phase4Serializers.DeserializeChunk(data, componentType, context);
+        //else if (componentType == typeof(NamelessRogue.Engine.Components.ChunksAndTiles.ChunkData)) instance = Phase4Serializers.DeserializeChunkData(data, componentType, context);
+        //else if (componentType == typeof(NamelessRogue.Engine.Components.Physical.ProjectileComponent)) instance = Phase4Serializers.DeserializeProjectileComponent(data, componentType, context);
+        //else if (componentType == typeof(NamelessRogue.Engine.Components.Environment.AnimatedSpriteObject)) instance = Phase4Serializers.DeserializeAnimatedSpriteObject(data, componentType, context);
+        //else if (componentType == typeof(NamelessRogue.Engine.Components._3D.Camera3D)) instance = Phase4Serializers.DeserializeCamera3D(data, componentType, context);
+        //else if (componentType == typeof(NamelessRogue.Engine.Components.Geometry3D)) instance = Phase4Serializers.DeserializeGeometry3D(data, componentType, context);
+        //else if (componentType == typeof(NamelessRogue.Engine.Components._3D.Chunk3dGeometryHolder)) instance = Phase4Serializers.DeserializeChunk3dGeometryHolder(data, componentType, context);
+        //else if (componentType == typeof(NamelessRogue.Engine.Components.AI.Pathfinder.FlowMoveComponent)) instance = Phase4Serializers.DeserializeFlowMoveComponent(data, componentType, context);
+        //else if (componentType == typeof(NamelessRogue.Engine.Components.AI.Pathfinder.FlowPathTuple)) instance = Phase4Serializers.DeserializeFlowPathTuple(data, componentType, context);
+        //else if (componentType == typeof(NamelessRogue.Engine.Components.AI.Pathfinder.AStarListPath)) instance = Phase4Serializers.DeserializeAStarListPath(data, componentType, context);
+        //else if (componentType == typeof(NamelessRogue.Engine.Generation.GameInstance)) instance = Phase4Serializers.DeserializeGameInstance(data, componentType, context);
         else MapTableToComponent(table, instance);
 
         return instance;

@@ -6,7 +6,7 @@ using System.Windows.Forms;
 
 namespace NamelessRogue.Engine.Components._3D
 {
-    class Camera3D : Component
+    public class Camera3D : Component
     {
         public Vector3 Position { get; set; }
         public Matrix Projection { get; set; }

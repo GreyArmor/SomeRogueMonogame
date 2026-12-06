@@ -1,0 +1,737 @@
+using FlatSharp;
+using Microsoft.Xna.Framework;
+using NamelessRogue.Engine.Components;
+using NamelessRogue.Engine.Components._3D;
+using NamelessRogue.Engine.Components.AI.Pathfinder;
+using NamelessRogue.Engine.Components.ChunksAndTiles;
+using NamelessRogue.Engine.Components.Environment;
+using NamelessRogue.Engine.Components.Physical;
+using NamelessRogue.Engine.Generation;
+using NamelessRogue.Engine.Infrastructure;
+using NamelessRogue.Engine.Utility;
+using NamelessRogue.Serialization.Schemas;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using BoundingBox = Microsoft.Xna.Framework.BoundingBox;
+using Point = Microsoft.Xna.Framework.Point;
+using Vector3 = Microsoft.Xna.Framework.Vector3;
+
+namespace NamelessRogue.Serialization;
+
+/// <summary>
+/// Phase 4 serialization helpers for complex runtime components.
+/// Handles Chunk, Tile, ChunkData, ProjectileComponent, AnimatedSpriteObject,
+/// Camera3D, Geometry3D, Chunk3dGeometryHolder, Flow components, AStarPath, and GameInstance.
+/// </summary>
+public static class ComplexPartsSerializer
+{
+	// ========================================================================
+	// Tile Serialization
+	// ========================================================================
+
+	public static byte[] SerializeTile(NamelessRogue.Engine.Components.ChunksAndTiles.Tile component, SerializationContext context)
+	{
+		var table = new TileTable
+		{
+			Terrain = (Schemas.TerrainTypes)component.Terrain,
+			Biome = (Biomes)component.Biome,
+			IsVisible = component.IsVisible,
+			IsRemembered = component.IsRemembered,
+			TilesetPosition = component.TilesetPosition
+		};
+
+		var maxSize = TileTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = TileTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	public static Tile DeserializeTile(byte[] data, Type componentType, SerializationContext context)
+	{
+		if (data == null || data.Length == 0) return null;
+		var table = TileTable.Serializer.Parse(data);
+		var tile = new Tile((Engine.Infrastructure.TerrainTypes)table.Terrain, (Engine.Generation.World.Biomes)table.Biome)
+		{
+			IsVisible = table.IsVisible,
+			IsRemembered = table.IsRemembered,
+			TilesetPosition = table.TilesetPosition
+		};
+		return tile;
+	}
+
+	// ========================================================================
+	// Chunk Serialization (excludes Graphics/Bitmap runtime state)
+	// ========================================================================
+
+	public static byte[] SerializeChunk(NamelessRogue.Engine.Components.ChunksAndTiles.Chunk component, SerializationContext context)
+	{
+		var table = new ChunkTable
+		{
+			ChunkSize = component.ChunkTiles?.Length ?? 16,
+			ChunkHeight = component.ChunkTiles?.Length > 0 && component.ChunkTiles[0]?.Length > 0 ? component.ChunkTiles[0][0]?.Length ?? 32 : 32,
+			WorldPositionBottomLeftX = component.WorldPositionBottomLeftCorner.X,
+			WorldPositionBottomLeftY = component.WorldPositionBottomLeftCorner.Y,
+			BoundingBoxMinX = component?.Bounds.Min.X ?? 0,
+			BoundingBoxMinY = component?.Bounds.Min.Y ?? 0,
+			BoundingBoxMinZ = component?.Bounds.Min.Z ?? 0,
+			BoundingBoxMaxX = component?.Bounds.Max.X ?? 0,
+			BoundingBoxMaxY = component?.Bounds.Max.Y ?? 0,
+			BoundingBoxMaxZ = component?.Bounds.Max.Z ?? 0,
+			NonGroundPassable = component.NonGroundPassable,
+			IsAnyEntities = component.IsAnyEntities,
+			JustCreated = component.JustCreated
+		};
+
+		// Serialize tile data as flat array (flatten 3D array to 1D)
+		if (component.ChunkTiles != null)
+		{
+			int sizeX = component.ChunkTiles.Length;
+			int sizeY = component.ChunkTiles[0]?.Length ?? 0;
+			int sizeZ = component.ChunkTiles[0]?.Length > 0 ? component.ChunkTiles[0][0]?.Length ?? 0 : 0;
+
+			for (int x = 0; x < sizeX; x++)
+			{
+				for (int y = 0; y < sizeY; y++)
+				{
+					for (int z = 0; z < sizeZ; z++)
+					{
+						var tile = component.ChunkTiles[x][y][z];
+						// Encode terrain (byte) and biome (byte) into a single uint
+						uint encoded = ((uint)tile.Terrain << 8) | (uint)tile.Biome;
+						table.TileData.Add(encoded);
+					}
+				}
+			}
+		}
+
+		var maxSize = ChunkTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = ChunkTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	public static Chunk DeserializeChunk(byte[] data, Type componentType, SerializationContext context)
+	{
+		if (data == null || data.Length == 0) return null;
+		var table = ChunkTable.Serializer.Parse(data);
+
+		// Recreate the 3D tile array
+		int sizeX = table.ChunkSize;
+		int sizeY = table.ChunkSize; // Square
+		int sizeZ = table.ChunkHeight;
+
+		var chunkTiles = new Tile[sizeX][][];
+		for (int x = 0; x < sizeX; x++)
+		{
+			chunkTiles[x] = new Tile[sizeY][];
+			for (int y = 0; y < sizeY; y++)
+			{
+				chunkTiles[x][y] = new Tile[sizeZ];
+			}
+		}
+
+		// Decode flat array back to 3D
+		int tileIndex = 0;
+		for (int x = 0; x < sizeX; x++)
+		{
+			for (int y = 0; y < sizeY; y++)
+			{
+				for (int z = 0; z < sizeZ; z++)
+				{
+					if (tileIndex < table.TileData.Count)
+					{
+						uint encoded = table.TileData[tileIndex];
+						var terrain = (Engine.Infrastructure.TerrainTypes)(encoded >> 8);
+						var biome = (Engine.Generation.World.Biomes)(encoded & 0xFF);
+						chunkTiles[x][y][z] = new Tile(terrain, biome);
+						tileIndex++;
+					}
+					else
+					{
+						chunkTiles[x][y][z] = new Tile(Engine.Infrastructure.TerrainTypes.Nothingness, Engine.Generation.World.Biomes.None);
+					}
+				}
+			}
+		}
+
+		var chunk = (Chunk)Activator.CreateInstance(componentType);
+		var tilesProp = componentType.GetProperty("ChunkTiles", BindingFlags.Public | BindingFlags.Instance);
+		tilesProp?.SetValue(chunk, chunkTiles);
+
+		var worldPosProp = componentType.GetProperty("WorldPositionBottomLeftCorner", BindingFlags.Public | BindingFlags.Instance);
+		worldPosProp?.SetValue(chunk, new Point(table.WorldPositionBottomLeftX, table.WorldPositionBottomLeftY));
+
+		var boundsProp = componentType.GetProperty("Bounds", BindingFlags.Public | BindingFlags.Instance);
+		boundsProp?.SetValue(chunk, new BoundingBox(
+			new Vector3(table.BoundingBoxMinX, table.BoundingBoxMinY, table.BoundingBoxMinZ),
+			new Vector3(table.BoundingBoxMaxX, table.BoundingBoxMaxY, table.BoundingBoxMaxZ)));
+
+		var nonGroundProp = componentType.GetProperty("NonGroundPassable", BindingFlags.Public | BindingFlags.Instance);
+		nonGroundProp?.SetValue(chunk, table.NonGroundPassable);
+
+		var anyEntitiesProp = componentType.GetProperty("IsAnyEntities", BindingFlags.Public | BindingFlags.Instance);
+		anyEntitiesProp?.SetValue(chunk, table.IsAnyEntities);
+
+		var justCreatedProp = componentType.GetProperty("JustCreated", BindingFlags.Public | BindingFlags.Instance);
+		justCreatedProp?.SetValue(chunk, table.JustCreated);
+
+		var loadedProp = componentType.GetProperty("Loaded", BindingFlags.Public | BindingFlags.Instance);
+		loadedProp?.SetValue(chunk, true);
+
+		var activeProp = componentType.GetProperty("IsActive", BindingFlags.Public | BindingFlags.Instance);
+		activeProp?.SetValue(chunk, true);
+
+		return chunk;
+	}
+
+	// ========================================================================
+	// ChunkData Deserialization (excludes runtime Chunk dictionaries, InternalRandom, TerrainGenerator)
+	// ========================================================================
+
+	public static ChunkData DeserializeChunkData(byte[] data, Type componentType, SerializationContext context)
+	{
+		if (data == null || data.Length == 0) return null;
+		var table = ChunkDataTable.Serializer.Parse(data);
+		var chunkData = (ChunkData)Activator.CreateInstance(componentType);
+
+		var resolutionProp = componentType.GetProperty("WorldMapResolution", BindingFlags.Public | BindingFlags.Instance);
+		resolutionProp?.SetValue(chunkData, table.WorldMapResolution);
+
+		// Reconstruct chunk coordinate pairs
+		var chunksDict = new Dictionary<Point, Chunk>();
+		for (int i = 0; i < table.ChunkCoordinates.Count; i += 2)
+		{
+			var key = new Point(table.ChunkCoordinates[i], table.ChunkCoordinates[i + 1]);
+			// Chunks will be populated during game load from entity references
+			chunksDict[key] = null;
+		}
+		var chunksProp = componentType.GetProperty("Chunks", BindingFlags.Public | BindingFlags.Instance);
+		chunksProp?.SetValue(chunkData, chunksDict);
+
+		return chunkData;
+	}
+
+	// ========================================================================
+	// Chunk3dGeometryHolder Deserialization
+	// ========================================================================
+
+	public static Component DeserializeChunk3dGeometryHolder(byte[] data, Type componentType, SerializationContext context)
+	{
+		if (data == null || data.Length == 0) return null;
+		var table = Chunk3dGeometryHolderTable.Serializer.Parse(data);
+		var holder = (Chunk3dGeometryHolder)Activator.CreateInstance(componentType);
+
+		var geometries = new Dictionary<Point, Tuple<Geometry3D, TerrainGeometry3D>>();
+		for (int i = 0; i < table.ChunkGeometriesKeysX.Count; i++)
+		{
+			var key = new Point(table.ChunkGeometriesKeysX[i], table.ChunkGeometriesKeysY[i]);
+			var terrainGeoName = i < table.TerrainGeometryIds.Count ? table.TerrainGeometryIds[i] : string.Empty;
+			geometries[key] = new Tuple<Geometry3D, TerrainGeometry3D>(null, null);
+		}
+		holder.ChunkGeometries = geometries;
+		return holder;
+	}
+
+	// ========================================================================
+	// FlowPathTuple Deserialization (excludes FlowFieldPathModel runtime state)
+	// ========================================================================
+
+	public static FlowPathTuple DeserializeFlowPathTuple(byte[] data, Type componentType, SerializationContext context)
+	{
+		if (data == null || data.Length == 0) return null;
+		var table = FlowPathTupleTable.Serializer.Parse(data);
+		var tuple = (FlowPathTuple)Activator.CreateInstance(componentType);
+
+		var calculatedProp = componentType.GetProperty("IsCalculated", BindingFlags.Public | BindingFlags.Instance);
+		calculatedProp?.SetValue(tuple, table.IsCalculated);
+
+		// Final points are stored; actual path models are regenerated on load
+		return tuple;
+	}
+
+	// ========================================================================
+	// FlowNode Deserialization
+	// ========================================================================
+
+	public static byte[] SerializeFlowNodeList(List<FlowNode> nodes, SerializationContext context)
+	{
+		var result = new List<byte[]>();
+		if (nodes == null) return Array.Empty<byte>();
+
+		foreach (var node in nodes)
+		{
+			var table = new FlowNodeTable
+			{
+				CoordinateX = node.Coordinate.X,
+				CoordinateY = node.Coordinate.Y,
+				Occupied = node.Occupied,
+				IntegrationValue = node.IntegrationValue,
+				Cost = node.Cost
+			};
+
+			if (node.Next != null)
+			{
+				table.NextCoordinateX = node.Next.Coordinate.X;
+				table.NextCoordinateY = node.Next.Coordinate.Y;
+			}
+
+			var maxSize = FlowNodeTable.Serializer.GetMaxSize(table);
+			var buffer = new byte[maxSize];
+			var bytesWritten = FlowNodeTable.Serializer.Write(buffer, table);
+			result.Add(buffer.Take(bytesWritten).ToArray());
+		}
+
+		return result.Count > 0 ? result[0] : Array.Empty<byte>();
+	}
+
+	// ========================================================================
+	// ProjectileComponent Serialization
+	// ========================================================================
+
+	public static byte[] SerializeProjectileComponent(ProjectileComponent component, SerializationContext context)
+	{
+		var table = new ProjectileComponentTable
+		{
+			FromX = component.From.X,
+			FromY = component.From.Y,
+			FromZ = component.From.Z,
+			ToX = component.To.X,
+			ToY = component.To.Y,
+			ToZ = component.To.Z,
+			Speed = component.Speed,
+			FramesToReachDestination = component.FramesToReachDestination,
+			CurrentFrame = component.CurrentFrame
+		};
+
+		var maxSize = ProjectileComponentTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = ProjectileComponentTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	public static Component DeserializeProjectileComponent(byte[] data, Type componentType, SerializationContext context)
+	{
+		if (data == null || data.Length == 0) return null;
+		var table = ProjectileComponentTable.Serializer.Parse(data);
+		var proj = (ProjectileComponent)Activator.CreateInstance(componentType);
+
+		var fromProp = componentType.GetProperty("From", BindingFlags.Public | BindingFlags.Instance);
+		fromProp?.SetValue(proj, new Engine.Utility.Vector3Int(table.FromX, table.FromY, table.FromZ));
+
+		var toProp = componentType.GetProperty("To", BindingFlags.Public | BindingFlags.Instance);
+		toProp?.SetValue(proj, new Engine.Utility.Vector3Int(table.ToX, table.ToY, table.ToZ));
+
+		var speedProp = componentType.GetProperty("Speed", BindingFlags.Public | BindingFlags.Instance);
+		speedProp?.SetValue(proj, table.Speed);
+
+		var framesProp = componentType.GetProperty("FramesToReachDestination", BindingFlags.Public | BindingFlags.Instance);
+		framesProp?.SetValue(proj, table.FramesToReachDestination);
+
+		var currentFrameProp = componentType.GetProperty("CurrentFrame", BindingFlags.Public | BindingFlags.Instance);
+		currentFrameProp?.SetValue(proj, table.CurrentFrame);
+
+		return proj;
+	}
+
+	// ========================================================================
+	// AnimatedSpriteObject Serialization (excludes AnimatedSpriteNR runtime state)
+	// ========================================================================
+
+	public static byte[] SerializeAnimatedSpriteObject(AnimatedSpriteObject component, SerializationContext context)
+	{
+		var table = new AnimatedSpriteObjectTable
+		{
+			SpritePath = component.SpritePath,
+			InfiniteAnimation = component.InfinteAnimation,
+			CurrentAnimation = component.CurrentAnimation ?? string.Empty,
+			CurrentAnimationTimeLeft = component.CurrentAnimationTimeLeft,
+			IdleAnimationType = (Schemas.AnimationType)component.IdleAnimationType
+		};
+
+		var maxSize = AnimatedSpriteObjectTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = AnimatedSpriteObjectTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	public static Component DeserializeAnimatedSpriteObject(byte[] data, Type componentType, SerializationContext context)
+	{
+		if (data == null || data.Length == 0) return null;
+		var table = AnimatedSpriteObjectTable.Serializer.Parse(data);
+		var sprite = (AnimatedSpriteObject)Activator.CreateInstance(componentType);
+
+		var pathProp = componentType.GetProperty("SpritePath", BindingFlags.Public | BindingFlags.Instance);
+		pathProp?.SetValue(sprite, table.SpritePath);
+
+		var infiniteProp = componentType.GetProperty("InfinteAnimation", BindingFlags.Public | BindingFlags.Instance);
+		infiniteProp?.SetValue(sprite, table.InfiniteAnimation);
+
+		var currentAnimProp = componentType.GetProperty("CurrentAnimation", BindingFlags.Public | BindingFlags.Instance);
+		currentAnimProp?.SetValue(sprite, table.CurrentAnimation);
+
+		var timeLeftProp = componentType.GetProperty("CurrentAnimationTimeLeft", BindingFlags.Public | BindingFlags.Instance);
+		timeLeftProp?.SetValue(sprite, table.CurrentAnimationTimeLeft);
+
+		var idleTypeProp = componentType.GetProperty("IdleAnimationType", BindingFlags.Public | BindingFlags.Instance);
+		idleTypeProp?.SetValue(sprite, (Schemas.AnimationType)table.IdleAnimationType);
+
+		return sprite;
+	}
+
+	// ========================================================================
+	// Camera3D Serialization (excludes Matrix Projection/View - regenerated on load)
+	// ========================================================================
+
+	public static byte[] SerializeCamera3D(Camera3D component, SerializationContext context)
+	{
+		var table = new Camera3DTable
+		{
+			PositionX = component.Position.X,
+			PositionY = component.Position.Y,
+			PositionZ = component.Position.Z,
+			LookX = component.Look.X,
+			LookY = component.Look.Y,
+			LookZ = component.Look.Z,
+			UpX = component.Up.X,
+			UpY = component.Up.Y,
+			UpZ = component.Up.Z,
+			LeftrightRot = component.LeftrightRot,
+			UpdownRot = component.UpdownRot,
+			RotationSpeed = component.RotationSpeed,
+			MoveSpeed = component.MoveSpeed
+		};
+
+		var maxSize = Camera3DTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = Camera3DTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	public static Component DeserializeCamera3D(byte[] data, Type componentType, SerializationContext context)
+	{
+		if (data == null || data.Length == 0) return null;
+		var table = Camera3DTable.Serializer.Parse(data);
+		var camera = (Camera3D)Activator.CreateInstance(componentType);
+
+		var posProp = componentType.GetProperty("Position", BindingFlags.Public | BindingFlags.Instance);
+		posProp?.SetValue(camera, new Vector3(table.PositionX, table.PositionY, table.PositionZ));
+
+		var lookProp = componentType.GetProperty("Look", BindingFlags.Public | BindingFlags.Instance);
+		lookProp?.SetValue(camera, new Vector3(table.LookX, table.LookY, table.LookZ));
+
+		var upProp = componentType.GetProperty("Up", BindingFlags.Public | BindingFlags.Instance);
+		upProp?.SetValue(camera, new Vector3(table.UpX, table.UpY, table.UpZ));
+
+		var leftRotProp = componentType.GetProperty("LeftrightRot", BindingFlags.Public | BindingFlags.Instance);
+		leftRotProp?.SetValue(camera, table.LeftrightRot);
+
+		var upRotProp = componentType.GetProperty("UpdownRot", BindingFlags.Public | BindingFlags.Instance);
+		upRotProp?.SetValue(camera, table.UpdownRot);
+
+		var rotSpeedProp = componentType.GetProperty("RotationSpeed", BindingFlags.Public | BindingFlags.Instance);
+		rotSpeedProp?.SetValue(camera, table.RotationSpeed);
+
+		var moveSpeedProp = componentType.GetProperty("MoveSpeed", BindingFlags.Public | BindingFlags.Instance);
+		moveSpeedProp?.SetValue(camera, table.MoveSpeed);
+
+		return camera;
+	}
+
+	// ========================================================================
+	// Geometry3D Serialization (excludes Texture2D, VertexBuffer, IndexBuffer)
+	// ========================================================================
+
+	public static byte[] SerializeGeometry3D(Geometry3D component, SerializationContext context)
+	{
+		var table = new Geometry3DTable
+		{
+			TriangleCount = component.TriangleCount
+		};
+
+		// Serialize vertices as Vector3 arrays
+		if (component.Vertices != null)
+		{
+			foreach (var v in component.Vertices)
+				table.Vertices.Add(new Schemas.Vector3 { X = v.X, Y = v.Y, Z = v.Z });
+		}
+
+		// Serialize indices
+		if (component.Indices != null)
+		{
+			foreach (var idx in component.Indices)
+				table.Indices.Add(idx);
+		}
+
+		// Serialize bounding box
+		if (component.Bounds != null)
+		{
+			table.BoundsMinX = component.Bounds.Min.X;
+			table.BoundsMinY = component.Bounds.Min.Y;
+			table.BoundsMinZ = component.Bounds.Min.Z;
+			table.BoundsMaxX = component.Bounds.Max.X;
+			table.BoundsMaxY = component.Bounds.Max.Y;
+			table.BoundsMaxZ = component.Bounds.Max.Z;
+		}
+
+		var maxSize = Geometry3DTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = Geometry3DTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	public static Component DeserializeGeometry3D(byte[] data, Type componentType, SerializationContext context)
+	{
+		if (data == null || data.Length == 0) return null;
+		var table = Geometry3DTable.Serializer.Parse(data);
+		var geo = (Geometry3D)Activator.CreateInstance(componentType);
+
+		// Reconstruct vertices
+		var vertices = new List<Vector3>();
+		foreach (var v in table.Vertices)
+			vertices.Add(new Vector3(v.X, v.Y, v.Z));
+		var vertProp = componentType.GetProperty("Vertices", BindingFlags.Public | BindingFlags.Instance);
+		vertProp?.SetValue(geo, vertices);
+
+		// Reconstruct indices
+		var indices = new List<int>();
+		foreach (var idx in table.Indices)
+			indices.Add(idx);
+		var idxProp = componentType.GetProperty("Indices", BindingFlags.Public | BindingFlags.Instance);
+		idxProp?.SetValue(geo, indices);
+
+		geo.TriangleCount = table.TriangleCount;
+
+		// Reconstruct bounding box
+		if (table.BoundsMaxX > table.BoundsMinX || table.BoundsMaxY > table.BoundsMinY || table.BoundsMaxZ > table.BoundsMinZ)
+		{
+			var bounds = new BoundingBox(
+				new Vector3(table.BoundsMinX, table.BoundsMinY, table.BoundsMinZ),
+				new Vector3(table.BoundsMaxX, table.BoundsMaxY, table.BoundsMaxZ));
+			var boundsProp = componentType.GetProperty("Bounds", BindingFlags.Public | BindingFlags.Instance);
+			boundsProp?.SetValue(geo, bounds);
+		}
+
+		return geo;
+	}
+
+	// ========================================================================
+	// Chunk3dGeometryHolder Serialization
+	// ========================================================================
+
+	public static byte[] SerializeChunk3dGeometryHolder(Chunk3dGeometryHolder component, SerializationContext context)
+	{
+		var table = new Chunk3dGeometryHolderTable();
+
+		// Serialize dictionary keys and terrain geometry IDs
+		foreach (var kvp in component.ChunkGeometries)
+		{
+			table.ChunkGeometriesKeysX.Add(kvp.Key.X);
+			table.ChunkGeometriesKeysY.Add(kvp.Key.Y);
+			table.TerrainGeometryIds.Add(kvp.Value?.Item2?.GetType().Name ?? string.Empty);
+		}
+
+		var maxSize = Chunk3dGeometryHolderTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = Chunk3dGeometryHolderTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	// ========================================================================
+	// FlowNode Serialization
+	// ========================================================================
+
+	public static byte[] SerializeFlowNode(FlowNode component, SerializationContext context)
+	{
+		var table = new FlowNodeTable
+		{
+			CoordinateX = component.Coordinate.X,
+			CoordinateY = component.Coordinate.Y,
+			Occupied = component.Occupied,
+			IntegrationValue = component.IntegrationValue,
+			Cost = component.Cost
+		};
+
+		if (component.Next != null)
+		{
+			table.NextCoordinateX = component.Next.Coordinate.X;
+			table.NextCoordinateY = component.Next.Coordinate.Y;
+		}
+
+		var maxSize = FlowNodeTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = FlowNodeTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	// ========================================================================
+	// FlowMoveComponent Serialization (excludes MacroNode chain - runtime only)
+	// ========================================================================
+
+	public static byte[] SerializeFlowMoveComponent(FlowMoveComponent component, SerializationContext context)
+	{
+		var table = new FlowMoveComponentTable
+		{
+			CurrentPathIndex = component.CurrentPathIndex,
+			PathChain = component.PathChain,
+			PathId = component.PathId,
+			ToX = component.To.X,
+			ToY = component.To.Y,
+			CurrentState = (Schemas.PedestrianAiState)component.CurrentState
+		};
+
+		var maxSize = FlowMoveComponentTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = FlowMoveComponentTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	public static Component DeserializeFlowMoveComponent(byte[] data, Type componentType, SerializationContext context)
+	{
+		if (data == null || data.Length == 0) return null;
+		var table = FlowMoveComponentTable.Serializer.Parse(data);
+		var flow = (FlowMoveComponent)Activator.CreateInstance(componentType);
+
+		var pathIndexProp = componentType.GetProperty("CurrentPathIndex", BindingFlags.Public | BindingFlags.Instance);
+		pathIndexProp?.SetValue(flow, table.CurrentPathIndex);
+
+		var pathChainProp = componentType.GetProperty("PathChain", BindingFlags.Public | BindingFlags.Instance);
+		pathChainProp?.SetValue(flow, table.PathChain);
+
+		var toProp = componentType.GetProperty("To", BindingFlags.Public | BindingFlags.Instance);
+		toProp?.SetValue(flow, new Point(table.ToX, table.ToY));
+
+		var stateProp = componentType.GetProperty("CurrentState", BindingFlags.Public | BindingFlags.Instance);
+		stateProp?.SetValue(flow, (Engine.Components.AI.Pathfinder.PedestrianAiState)table.CurrentState);
+
+		return flow;
+	}
+
+	// ========================================================================
+	// FlowPathTuple Serialization (excludes FlowFieldPathModel runtime state)
+	// ========================================================================
+
+	public static byte[] SerializeFlowPathTuple(FlowPathTuple component, SerializationContext context)
+	{
+		var table = new FlowPathTupleTable
+		{
+			IsCalculated = component.IsCalculated
+		};
+
+		if (component.FullPath?.IsCalculated == true)
+		{
+			table.FullPathFinalX = component.FullPath.FinalPoint.X;
+			table.FullPathFinalY = component.FullPath.FinalPoint.Y;
+		}
+		if (component.ShortPath?.IsCalculated == true)
+		{
+			table.ShortPathFinalX = component.ShortPath.FinalPoint.X;
+			table.ShortPathFinalY = component.ShortPath.FinalPoint.Y;
+		}
+
+		var maxSize = FlowPathTupleTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = FlowPathTupleTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	// ========================================================================
+	// AStarListPath Serialization (excludes internal Nodes dictionary)
+	// ========================================================================
+
+	public static byte[] SerializeAStarListPath(AStarListPath component, SerializationContext context)
+	{
+		var table = new AStarListPathTable
+		{
+			FromX = component.From.X,
+			FromY = component.From.Y,
+			ToX = component.To.X,
+			ToY = component.To.Y,
+			IsCalculated = component.IsCalculated
+		};
+
+		if (component.Points != null)
+		{
+			foreach (var p in component.Points)
+			{
+				table.PointsX.Add(p.X);
+				table.PointsY.Add(p.Y);
+			}
+		}
+
+		var maxSize = AStarListPathTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = AStarListPathTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	public static AStarListPath DeserializeAStarListPath(byte[] data, Type componentType, SerializationContext context)
+	{
+		if (data == null || data.Length == 0) return null;
+		var table = AStarListPathTable.Serializer.Parse(data);
+		var path = (AStarListPath)Activator.CreateInstance(componentType);
+
+		var points = new List<Point>();
+		for (int i = 0; i < table.PointsX.Count; i++)
+			points.Add(new Point(table.PointsX[i], table.PointsY[i]));
+
+		var pointsProp = componentType.GetProperty("Points", BindingFlags.Public | BindingFlags.Instance);
+		pointsProp?.SetValue(path, points);
+
+		var fromProp = componentType.GetProperty("From", BindingFlags.Public | BindingFlags.Instance);
+		fromProp?.SetValue(path, new Point(table.FromX, table.FromY));
+
+		var toProp = componentType.GetProperty("To", BindingFlags.Public | BindingFlags.Instance);
+		toProp?.SetValue(path, new Point(table.ToX, table.ToY));
+
+		var calculatedProp = componentType.GetProperty("IsCalculated", BindingFlags.Public | BindingFlags.Instance);
+		calculatedProp?.SetValue(path, table.IsCalculated);
+
+		return path;
+	}
+
+	// ========================================================================
+	// GameInstance Serialization (excludes InternalRandom, TerrainGenerator)
+	// ========================================================================
+
+	public static byte[] SerializeGameInstance(GameInstance component, SerializationContext context)
+	{
+		var table = new GameInstanceTable
+		{
+			Seed = component.Seed,
+			Turn = component.Turn,
+			WorldMapResolution = component.WorldMapResolution,
+			CultureTemplateName = component.CyberpunkTemplate?.TemplateName ?? string.Empty
+		};
+
+		if (component.CyberpunkTemplate?.TownNames != null)
+		{
+			table.CultureCityNames.Add(component.CyberpunkTemplate.TownNames);
+		}
+
+		var maxSize = GameInstanceTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = GameInstanceTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	public static Component DeserializeGameInstance(byte[] data, Type componentType, SerializationContext context)
+	{
+		if (data == null || data.Length == 0) return null;
+		var table = GameInstanceTable.Serializer.Parse(data);
+		var instance = (GameInstance)Activator.CreateInstance(componentType);
+
+		var seedProp = componentType.GetProperty("Seed", BindingFlags.Public | BindingFlags.Instance);
+		seedProp?.SetValue(instance, table.Seed);
+
+		var turnProp = componentType.GetProperty("Turn", BindingFlags.Public | BindingFlags.Instance);
+		turnProp?.SetValue(instance, table.Turn);
+
+		var resolutionProp = componentType.GetProperty("WorldMapResolution", BindingFlags.Public | BindingFlags.Instance);
+		resolutionProp?.SetValue(instance, table.WorldMapResolution);
+
+		return instance;
+	}
+}

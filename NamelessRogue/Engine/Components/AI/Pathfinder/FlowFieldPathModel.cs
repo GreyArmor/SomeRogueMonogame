@@ -21,7 +21,7 @@ using System.Windows.Forms;
 using Constants = NamelessRogue.Engine.Infrastructure.Constants;
 namespace NamelessRogue.Engine.Components.AI.Pathfinder
 {
-    internal class FlowFieldPathModel : IPathModel
+    public class FlowFieldPathModel : IPathModel
     {
 
         string _key(int x, int y)

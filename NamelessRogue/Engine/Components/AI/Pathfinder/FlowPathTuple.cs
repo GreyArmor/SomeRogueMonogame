@@ -2,7 +2,7 @@
 
 namespace NamelessRogue.Engine.Components.AI.Pathfinder
 {
-    internal class FlowPathTuple : IPathModel
+    public class FlowPathTuple : IPathModel
 	{
 		public FlowFieldPathModel ShortPath { get; set; }
         public FlowFieldPathModel FullPath { get; set; }
