@@ -7,6 +7,7 @@ using NamelessRogue.Engine.Components.ChunksAndTiles;
 using NamelessRogue.Engine.Components.Environment;
 using NamelessRogue.Engine.Components.Physical;
 using NamelessRogue.Engine.Generation;
+using NamelessRogue.Engine.Generation.World.BoardPieces;
 using NamelessRogue.Engine.Infrastructure;
 using NamelessRogue.Engine.Utility;
 using NamelessRogue.Serialization.Schemas;
@@ -733,5 +734,178 @@ public static class ComplexPartsSerializer
 		resolutionProp?.SetValue(instance, table.WorldMapResolution);
 
 		return instance;
+	}
+
+	// ========================================================================
+	// WorldTemplate Serialization (board pieces / buildings)
+	// ========================================================================
+
+	public static byte[] SerializeWorldTemplate(NamelessRogue.Engine.Generation.World.WorldTemplate component, SerializationContext context)
+	{
+		var table = new WorldTemplateTable
+		{
+			IdLow = GuidToUlongLow(component.Id),
+			IdHigh = GuidToUlongHigh(component.Id),
+			Seed = component.Seed,
+			Name = component.Name ?? string.Empty,
+			WorldSizeName = (Schemas.WorldSizeName)component.WorldSizeName,
+			WorldSizeX = component.WorldSize.X,
+			WorldSizeY = component.WorldSize.Y,
+			WaterType = (Schemas.WaterLevel)component.WaterType,
+			NeighbouringCityCount = component.NeighbouringCityCount,
+			CurrentTimeTicks = component.CurrentTime.Ticks,
+			CitySizeX = component.CitySize.X,
+			CitySizeY = component.CitySize.Y
+		};
+
+		table.WorldTiles = new List<WorldTileTable>();
+
+		var worldMap = component.WorldMap;
+		if (worldMap != null)
+		{
+			table.Resolution = worldMap.Resolution;
+
+			if (worldMap.WorldTiles != null)
+			{
+				for (int y = 0; y < worldMap.Resolution; y++)
+				{
+					for (int x = 0; x < worldMap.Resolution; x++)
+					{
+						var tile = worldMap.WorldTiles[x, y];
+						if (tile == null) continue;
+
+						var tileTable = new WorldTileTable
+						{
+							Terrain = (Schemas.TerrainTypes)tile.Terrain,
+							Biome = (Biomes)tile.Biome,
+							Elevation = tile.Elevation,
+							RiverMapValue = tile.RiverMapValue,
+							RiverMapBorderValue = tile.RiverMapBorderValue,
+							RoadMapValue = tile.RoadMapValue,
+							WorldBoardPositionX = tile.WorldBoardPosiiton.X,
+							WorldBoardPositionY = tile.WorldBoardPosiiton.Y
+						};
+
+						var buildings = new List<MapBuildingTable>();
+						if (tile.Buildings != null)
+						{
+							foreach (var building in tile.Buildings)
+							{
+								buildings.Add(new MapBuildingTable
+								{
+									IdLow = GuidToUlongLow(building.Id),
+									IdHigh = GuidToUlongHigh(building.Id),
+									Name = building.Name ?? string.Empty,
+									PositionX = building.Position.X,
+									PositionY = building.Position.Y,
+									Representation = building.Representation,
+									CharColorRed = building.CharColor?.Red ?? 1f,
+									CharColorGreen = building.CharColor?.Green ?? 1f,
+									CharColorBlue = building.CharColor?.Blue ?? 1f,
+									CharColorAlpha = building.CharColor?.Alpha ?? 1f
+								});
+							}
+							}
+							tileTable.Buildings = buildings;
+
+						table.WorldTiles.Add(tileTable);
+					}
+				}
+			}
+		}
+
+		var maxSize = WorldTemplateTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = WorldTemplateTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	public static NamelessRogue.Engine.Generation.World.WorldTemplate DeserializeWorldTemplate(byte[] data, Type componentType, SerializationContext context)
+	{
+		if (data == null || data.Length == 0) return null;
+		var table = WorldTemplateTable.Serializer.Parse(data);
+
+		var template = new NamelessRogue.Engine.Generation.World.WorldTemplate(table.Seed)
+		{
+			Name = table.Name,
+			WorldSizeName = (NamelessRogue.Engine.Generation.World.WorldSizeName)table.WorldSizeName,
+			WorldSize = new System.Numerics.Vector2(table.WorldSizeX, table.WorldSizeY),
+			WaterType = (NamelessRogue.Engine.Generation.World.WaterLevel)table.WaterType,
+			NeighbouringCityCount = table.NeighbouringCityCount,
+			CurrentTime = new DateTime(table.CurrentTimeTicks),
+			CitySize = new System.Numerics.Vector2(table.CitySizeX, table.CitySizeY)
+		};
+
+		if (table.Resolution > 0)
+		{
+			var worldMap = new NamelessRogue.Engine.Generation.World.WorldMap(table.Resolution);
+			worldMap.Chunks = null;
+
+			var index = 0;
+			for (int y = 0; y < table.Resolution; y++)
+			{
+				for (int x = 0; x < table.Resolution; x++)
+				{
+					if (index >= table.WorldTiles.Count) break;
+					var tileTable = table.WorldTiles[index++];
+
+					var tile = new NamelessRogue.Engine.Generation.World.WorldTile(
+						new Microsoft.Xna.Framework.Point(tileTable.WorldBoardPositionX, tileTable.WorldBoardPositionY))
+					{
+						Terrain = (NamelessRogue.Engine.Infrastructure.TerrainTypes)tileTable.Terrain,
+						Biome = (NamelessRogue.Engine.Generation.World.Biomes)tileTable.Biome,
+						Elevation = tileTable.Elevation,
+						RiverMapValue = tileTable.RiverMapValue,
+						RiverMapBorderValue = tileTable.RiverMapBorderValue,
+						RoadMapValue = tileTable.RoadMapValue
+					};
+
+					if (tileTable.Buildings != null && tileTable.Buildings.Count > 0)
+					{
+						var buildings = new List<MapBuilding>(tileTable.Buildings.Count);
+						foreach (var buildingTable in tileTable.Buildings)
+						{
+							buildings.Add(new MapBuilding
+							{
+								Id = UlongsToGuid(buildingTable.IdLow, buildingTable.IdHigh),
+								Name = buildingTable.Name,
+								Position = new Microsoft.Xna.Framework.Vector2(buildingTable.PositionX, buildingTable.PositionY),
+								Representation = (char)buildingTable.Representation,
+								CharColor = new NamelessRogue.Engine.Utility.Color(
+									(double)buildingTable.CharColorRed, (double)buildingTable.CharColorGreen,
+									(double)buildingTable.CharColorBlue, (double)buildingTable.CharColorAlpha)
+							});
+						}
+						tile.Buildings = buildings.ToArray();
+					}
+
+					worldMap.WorldTiles[x, y] = tile;
+				}
+			}
+
+			template.WorldMap = worldMap;
+		}
+
+		return template;
+	}
+
+	private static ulong GuidToUlongLow(Guid guid)
+	{
+		var bytes = guid.ToByteArray();
+		return BitConverter.ToUInt64(bytes, 0);
+	}
+
+	private static ulong GuidToUlongHigh(Guid guid)
+	{
+		var bytes = guid.ToByteArray();
+		return BitConverter.ToUInt64(bytes, 8);
+	}
+
+	private static Guid UlongsToGuid(ulong low, ulong high)
+	{
+		var bytes = new byte[16];
+		Array.Copy(BitConverter.GetBytes(low), 0, bytes, 0, 8);
+		Array.Copy(BitConverter.GetBytes(high), 0, bytes, 8, 8);
+		return new Guid(bytes);
 	}
 }

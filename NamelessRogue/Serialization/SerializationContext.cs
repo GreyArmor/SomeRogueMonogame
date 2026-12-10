@@ -12,6 +12,7 @@ namespace NamelessRogue.Serialization;
 public class SerializationContext
 {
     private readonly Dictionary<Guid, int> _entityIndexLookup = new();
+    private readonly Dictionary<ulong, Type> _hashTypeLookup = new();
     private readonly List<Entity> _deserializedEntities = new();
     private readonly Stack<Entity> _entityReusePool = new();
 

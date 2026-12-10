@@ -520,7 +520,7 @@ namespace NamelessRogue.shell
 			if (saveScheduled)
 			{
 				saveScheduled = false;
-				// SaveManager.SaveGame("", this); // FlatSharp removed
+				SaveManager.SaveGame(SaveManager.CurrentDefaultSavePath+"\\test", gameInstance);
 			}
 
 			if (loadScheduled)
@@ -532,7 +532,7 @@ namespace NamelessRogue.shell
 				ContextFactory.ReleaseAllContexts(this);
 				ContextFactory.InitAllContexts(this);
 
-				// SaveManager.LoadGame("", this); // FlatSharp removed
+				SaveManager.LoadGame(SaveManager.CurrentDefaultSavePath + "\\test");
 
 				ContextToSwitch = ContextFactory.GetIngameContext(this);
 				skipNextFrame = true;

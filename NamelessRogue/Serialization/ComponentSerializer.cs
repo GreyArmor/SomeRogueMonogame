@@ -1,5 +1,6 @@
 ﻿using FlatSharp;
 using NamelessRogue.Engine.Components;
+using NamelessRogue.Engine.Generation;
 using NamelessRogue.Engine.Infrastructure;
 using NamelessRogue.Serialization.Schemas;
 using System;
@@ -32,21 +33,32 @@ public static class ComponentSerializer
         serializedEntity.EntityIdLow = BytesToUlong(bytes, 0);
         serializedEntity.EntityIdHigh = BytesToUlong(bytes, 8);
 
-        var components = entity.GetAllComponents();
-        foreach (var component in components)
+        var componentRefs = new List<ComponentRef>();
+        var componentDataList = new List<string>();
+        foreach (var component in entity.GetAllComponents())
         {
             var componentType = ComponentTypeRegistry.GetForType(component.GetType());
             if (componentType == ComponentType.None)
                 continue; // Skip non-serializable types
 
-            var entityRef = new EntityRef
+            componentRefs.Add(new ComponentRef
             {
-                EntityIndex = (ulong)entity.Index,
-                ComponentTypeHash = ComponentTypeRegistry.GetHash(componentType)
-            };
+                 TypeHash = ComponentTypeRegistry.GetHash(componentType)
+            });
 
-            serializedEntity.Components.Add(entityRef);
+            // Serialize the actual component data and store as base64 string.
+            // Always add an entry (empty when unmappable/marker) so ComponentData stays
+            // index-aligned with Components for deserialization.
+            var componentData = ComponentMapper.SerializeComponent((Component)component, context);
+            componentDataList.Add(
+                componentData != null && componentData.Length > 0
+                    ? Convert.ToBase64String(componentData)
+                    : string.Empty);
         }
+
+        // FlatSharp 7 vector properties are null until assigned; assign whole lists.
+        serializedEntity.Components = componentRefs;
+        serializedEntity.ComponentData = componentDataList;
 
         // Use FlatSharp 7.9.0 correct API: GetMaxSize + Write(buffer, item) + Parse(buffer)
         var maxSize = SerializedEntity.Serializer.GetMaxSize(serializedEntity);
@@ -79,21 +91,28 @@ public static class ComponentSerializer
             context.RegisterEntity(entity);
         }
 
-        foreach (var componentRef in serializedEntity.Components)
+        for (int i = 0; i < serializedEntity.Components.Count; i++)
         {
-            var componentType = ComponentTypeRegistry.FromHash(componentRef.ComponentTypeHash);
-            if (componentType.HasValue)
+            var componentRef = serializedEntity.Components[i];
+            var componentType = ComponentTypeRegistry.FromHash(componentRef.TypeHash);
+            if (!componentType.HasValue)
+                continue;
+
+            var type = ComponentTypeRegistry.GetTypeForEnum(componentType.Value);
+            if (type == null)
+                continue;
+
+            // ComponentData is index-aligned with Components; empty entries are valid
+            // (marker components serialize to empty data).
+            var componentData = i < serializedEntity.ComponentData.Count &&
+                                !string.IsNullOrEmpty(serializedEntity.ComponentData[i])
+                ? Convert.FromBase64String(serializedEntity.ComponentData[i])
+                : Array.Empty<byte>();
+
+            var deserializedComponent = ComponentMapper.DeserializeComponent(componentData, type, context);
+            if (deserializedComponent != null)
             {
-                var type = ComponentTypeRegistry.GetTypeForEnum(componentType.Value);
-                if (type != null)
-                {
-                    // Component deserialization will be wired in Phase 2+
-                    // For now, the entity reference is resolved
-                    // EntityIndex is a ulong, need to convert to Guid for GetEntity
-                    var entityGuid = UlongsToGuid(componentRef.EntityIndex, 0);
-                    var resolvedEntity = EntityInfrastructureManager.GetEntity(entityGuid);
-                    // Entity references are stored for Phase 3 resolution
-                }
+                entity.AddComponent(deserializedComponent);
             }
         }
 
@@ -105,7 +124,6 @@ public static class ComponentSerializer
     /// </summary>
     public static byte[] SerializeGameInstance(object gameInstance, SerializationContext context)
     {
-        // GameInstance serialization will be fully implemented in Phase 4
         // For now, serialize all entities in the infrastructure manager
         var serializedGame = new SerializedGame();
         serializedGame.SchemaVersion = 1;
@@ -113,6 +131,7 @@ public static class ComponentSerializer
         serializedGame.Turn = 0; // Will be populated from GameInstance
 
         var entities = EntityInfrastructureManager.Entities.Where(e => e != null).ToList();
+        var serializedEntities = new List<SerializedEntity>();
         foreach (var entity in entities)
         {
             var serializedEntity = new SerializedEntity();
@@ -122,24 +141,37 @@ public static class ComponentSerializer
             serializedEntity.EntityIdLow = BytesToUlong(bytes, 0);
             serializedEntity.EntityIdHigh = BytesToUlong(bytes, 8);
 
-            var components = entity.GetAllComponents();
-            foreach (var component in components)
+            var componentRefs = new List<ComponentRef>();
+            var componentDataList = new List<string>();
+            foreach (var component in entity.GetAllComponents())
             {
                 var componentType = ComponentTypeRegistry.GetForType(component.GetType());
                 if (componentType == ComponentType.None)
                     continue;
 
-                var entityRef = new EntityRef
+                componentRefs.Add(new ComponentRef
                 {
-                    EntityIndex = (ulong)entity.Index,
-                    ComponentTypeHash = ComponentTypeRegistry.GetHash(componentType)
-                };
+                    TypeHash = ComponentTypeRegistry.GetHash(componentType)
+                });
 
-                serializedEntity.Components.Add(entityRef);
+                // Serialize the actual component data and store as base64 string.
+                // Always add an entry (empty when unmappable/marker) so ComponentData stays
+                // index-aligned with Components for deserialization.
+                var componentData = ComponentMapper.SerializeComponent((Component)component, context);
+                componentDataList.Add(
+                    componentData != null && componentData.Length > 0
+                        ? Convert.ToBase64String(componentData)
+                        : string.Empty);
             }
 
-            serializedGame.Entities.Add(serializedEntity);
+            // FlatSharp 7 vector properties are null until assigned; assign whole lists.
+            serializedEntity.Components = componentRefs;
+            serializedEntity.ComponentData = componentDataList;
+            serializedEntities.Add(serializedEntity);
         }
+
+        // FlatSharp 7 vector properties are null until assigned; assign whole list.
+        serializedGame.Entities = serializedEntities;
 
         // Use FlatSharp 7.9.0 correct API: GetMaxSize + Write(buffer, item)
         var maxSize = SerializedGame.Serializer.GetMaxSize(serializedGame);
@@ -151,7 +183,7 @@ public static class ComponentSerializer
     /// <summary>
     /// Deserializes a full GameInstance from a FlatBuffers byte array.
     /// </summary>
-    public static object DeserializeGameInstance(byte[] data)
+    public static object DeserializeGameInstance(byte[] data, SerializationContext context = null)
     {
         if (data == null)
             throw new ArgumentNullException(nameof(data));
@@ -159,7 +191,7 @@ public static class ComponentSerializer
         // Use FlatSharp 7.9.0 correct API: Parse(byte[])
         var serializedGame = SerializedGame.Serializer.Parse(data);
 
-        var context = new SerializationContext();
+        context ??= new SerializationContext();
 
         // First pass: create entities and register them
         var entityMap = new Dictionary<ulong, Entity>();
@@ -171,13 +203,54 @@ public static class ComponentSerializer
             context.RegisterEntity(entity);
         }
 
-        // Second pass: resolve entity references (Phase 3+)
-        // Component deserialization will be wired in Phase 2+
+        // Second pass: deserialize components from ComponentData
+        foreach (var serializedEntity in serializedGame.Entities)
+        {
+            var entityId = UlongsToGuid(serializedEntity.EntityIdLow, serializedEntity.EntityIdHigh);
+            if (!entityMap.TryGetValue(serializedEntity.EntityIdLow, out var entity))
+            {
+                entity = new Entity(entityId);
+                context.RegisterEntity(entity);
+            }
 
-        // TODO: Reconstruct GameInstance state from serializedGame
-        // This requires Phase 4 components (GameInstance, Chunk, Tile, etc.)
+            for (int i = 0; i < serializedEntity.ComponentData.Count; i++)
+            {
+                var componentDataString = serializedEntity.ComponentData[i];
 
-        return null; // Placeholder — full implementation in Phase 5
+                // Empty entries are valid: marker components serialize to empty data and
+                // must still be restored as fresh instances.
+                var componentData = string.IsNullOrEmpty(componentDataString)
+                    ? Array.Empty<byte>()
+                    : Convert.FromBase64String(componentDataString);
+
+                // Look up component type from the corresponding EntityRef
+                if (i < serializedEntity.Components.Count)
+                {
+                    var componentRef = serializedEntity.Components[i];
+                    var componentType = ComponentTypeRegistry.FromHash(componentRef.TypeHash);
+                    if (componentType.HasValue)
+                    {
+                        var type = ComponentTypeRegistry.GetTypeForEnum(componentType.Value);
+                        if (type != null)
+                        {
+                            var deserializedComponent = ComponentMapper.DeserializeComponent(componentData, type, context);
+                            if (deserializedComponent != null)
+                            {
+                                entity.AddComponent(deserializedComponent);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // Restore game-level state from SerializedGame
+        var gameInstance = new GameInstance(serializedGame.Seed)
+        {
+            Turn = serializedGame.Turn
+        };
+
+        return gameInstance;
     }
 
     /// <summary>

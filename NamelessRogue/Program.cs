@@ -32,9 +32,8 @@ namespace NamelessRogue
             //SerializationCodeGenerator.GenerateStorages(typeof(NamelessRogue.Engine.Generation.World.WorldTemplate));
             //return;
 
-            //// SaveManager.Init();
-            //// SaveManager.BuildAndSaveAlphaWorld();
-            //// return;
+            SaveManager.BuildAndSaveAlphaWorld();
+            return;
             using (var game = new NamelessGame())
             {
                 game.Run();

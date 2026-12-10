@@ -45,6 +45,22 @@ enum Biomes : byte {
 	Savannah = 14,
 }
 
+enum WorldSizeName : byte {
+	Tiny = 0,
+	Small = 1,
+	Medium = 2,
+	Big = 3,
+	Large = 4,
+}
+
+enum WaterLevel : byte {
+	NoWater = 0,
+	Desert = 1,
+	Rivers = 2,
+	Coastal = 3,
+	CoastalWithRivers = 4,
+}
+
 // ============================================================================
 // MonoGame Type Replacements (decomposed to primitives)
 // ============================================================================
@@ -267,4 +283,51 @@ table GameInstanceTable (fs_serializer) {
 	WorldMapResolution: int = 500;
 	CultureTemplateName: string;
 	CultureCityNames: [string];
+}
+
+// ============================================================================
+// World Template (board pieces / buildings)
+// ============================================================================
+
+table MapBuildingTable (fs_serializer) {
+	IdLow: ulong;
+	IdHigh: ulong;
+	Name: string;
+	PositionX: float;
+	PositionY: float;
+	Representation: int;
+	CharColorRed: float;
+	CharColorGreen: float;
+	CharColorBlue: float;
+	CharColorAlpha: float;
+}
+
+table WorldTileTable (fs_serializer) {
+	Terrain: TerrainTypes = Nothingness;
+	Biome: Biomes = None;
+	Buildings: [MapBuildingTable];
+	Elevation: float;
+	RiverMapValue: bool = false;
+	RiverMapBorderValue: bool = false;
+	RoadMapValue: bool = false;
+	WorldBoardPositionX: int;
+	WorldBoardPositionY: int;
+}
+
+table WorldTemplateTable (fs_serializer) {
+	SchemaVersion: uint = 1;
+	IdLow: ulong;
+	IdHigh: ulong;
+	Seed: int;
+	Name: string;
+	WorldSizeName: WorldSizeName = Tiny;
+	WorldSizeX: float;
+	WorldSizeY: float;
+	WaterType: WaterLevel = NoWater;
+	NeighbouringCityCount: int;
+	CurrentTimeTicks: long;
+	CitySizeX: float;
+	CitySizeY: float;
+	Resolution: int;
+	WorldTiles: [WorldTileTable];
 }

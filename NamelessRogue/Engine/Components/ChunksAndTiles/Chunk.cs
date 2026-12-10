@@ -89,7 +89,7 @@ namespace NamelessRogue.Engine.Components.ChunksAndTiles
                     {
                         var tile = board.TerrainFeatures[this.ChunkWorldMapLocationPoint.X + i][this.ChunkWorldMapLocationPoint.Y + j];
 
-                        if (tile.WaterBorderLines.Any())
+                        if (tile.WaterBorderLines != null && tile.WaterBorderLines.Any())
                         {
                             surroundingChunksWithRivers.Add(tile);
                         }

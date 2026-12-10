@@ -13,6 +13,14 @@ table EntityRef (fs_serializer) {
 }
 
 // ============================================================================
+// Component Reference (used by SerializedEntity)
+// ============================================================================
+
+table ComponentRef (fs_serializer) {
+    TypeHash: ulong;
+}
+
+// ============================================================================
 // Enums (Phase 2)
 // ============================================================================
 
@@ -87,19 +95,19 @@ enum Category : int {
 // Simple Component Tables (Phase 2)
 // ============================================================================
 
-table Position {
+table Position (fs_serializer) {
 	X: int;
 	Y: int;
 	Z: int;
 }
 
-table SimpleStat {
+table SimpleStat (fs_serializer) {
 	Value: int;
 	MinValue: int;
 	MaxValue: int;
 }
 
-table Item {
+table Item (fs_serializer) {
 	Weight: float;
 	Type: ItemType;
 	Quality: ItemQuality;
@@ -109,11 +117,11 @@ table Item {
 	Price: int;
 }
 
-table Ammo {
+table Ammo (fs_serializer) {
 	Type: AmmoType;
 }
 
-table Consumable {
+table Consumable (fs_serializer) {
 	BuffIds: [string];
 }
 
@@ -138,7 +146,7 @@ table ResistanceStat (fs_serializer) {
 	Value: SimpleStat;
 }
 
-table Buff {
+table Buff (fs_serializer) {
 	Health: int;
 	Energy: int;
 	Damage: int;
@@ -150,82 +158,82 @@ table Buff {
 	IsDamageOverTime: bool;
 }
 
-table Drawable {
-	BackgroundColorR: byte;
-	BackgroundColorG: byte;
-	BackgroundColorB: byte;
-	BackgroundColorA: byte;
+table Drawable (fs_serializer) {
+	BackgroundColorR: uint8;
+	BackgroundColorG: uint8;
+	BackgroundColorB: uint8;
+	BackgroundColorA: uint8;
 	ObjectID: string;
 	Visible: bool;
-	CharColorR: byte;
-	CharColorG: byte;
-	CharColorB: byte;
-	CharColorA: byte;
+	CharColorR: uint8;
+	CharColorG: uint8;
+	CharColorB: uint8;
+	CharColorA: uint8;
 	CastsShadow: bool;
 	IsFlying: bool;
 }
 
-table FollowedByCamera {
+table FollowedByCamera (fs_serializer) {
 	// Marker component - no fields
 }
 
-table LineToPlayer {
+table LineToPlayer (fs_serializer) {
 	// Marker component - no fields
 }
 
-table UiIconComponent {
+table UiIconComponent (fs_serializer) {
 	IconId: string;
 }
 
-table Dead {
+table Dead (fs_serializer) {
 	// Marker component - no fields
 }
 
-table GameSettings {
+table GameSettings (fs_serializer) {
 	WidthChars: int;
 	HeightChars: int;
 	FontSize: int;
 	Zoom: int;
 }
 
-table Description {
+table Description (fs_serializer) {
 	Name: string;
 	Text: string;
 }
 
-table Cursor {
+table Cursor (fs_serializer) {
 	// Marker component - no fields
 }
 
-table Player {
+table Player (fs_serializer) {
 	// Marker component - no fields
 }
 
-table Movable {
+table Movable (fs_serializer) {
 	// Marker component - no fields
 }
 
-table Selectable {
+table Selectable (fs_serializer) {
 	// Marker component - no fields
 }
 
-table BlocksVision {
+table BlocksVision (fs_serializer) {
 	// Marker component - no fields
 }
 
-table OccupiesTile {
+table OccupiesTile (fs_serializer) {
 	// Marker component - no fields
 }
 
-table StairsComponent {
+table StairsComponent (fs_serializer) {
 	// Marker component - no fields
 }
 
-table ActionPoints {
+table ActionPoints (fs_serializer) {
 	Points: int;
 }
 
-table AbilityParameters {
+table AbilityParameters (fs_serializer) {
 	TargetMode: TargetMode;
 	ActivationMode: ActivationMode;
 	AreaOfEffect: int;
@@ -238,34 +246,34 @@ table AbilityParameters {
 	Category: Category;
 }
 
-table Streetlight {
+table Streetlight (fs_serializer) {
 	// Marker component - no fields
 }
 
-table SimpleSwitch {
+table SimpleSwitch (fs_serializer) {
 	SwitchActive: bool;
 }
 
-table Fire {
+table Fire (fs_serializer) {
 	StartTurn: int;
 	Duration: int;
 }
 
-table Door {
+table Door (fs_serializer) {
 	DoorId: string;
 	IsTranslucent: bool;
 }
 
-table WorldBoardPlayer {
+table WorldBoardPlayer (fs_serializer) {
 	// Marker component - no fields
 }
 
-table ConsoleCamera {
+table ConsoleCamera (fs_serializer) {
 	PositionX: int;
 	PositionY: int;
 }
 
-table WorldMapCameraComponent {
+table WorldMapCameraComponent (fs_serializer) {
 	ZoomIndex: int;
 	PositionX: float;
 	PositionY: float;
@@ -411,7 +419,8 @@ namespace NamelessRogue.Serialization.Schemas;
 table SerializedEntity (fs_serializer) {
     EntityIdLow: ulong;
     EntityIdHigh: ulong;
-    Components: [EntityRef];
+    Components: [ComponentRef];
+    ComponentData: [string];
 }
 
 table SerializedGame (fs_serializer) {
@@ -420,5 +429,6 @@ table SerializedGame (fs_serializer) {
     Turn: int;
     Entities: [SerializedEntity];
 }
+
 
 
