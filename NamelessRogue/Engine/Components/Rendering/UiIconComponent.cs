@@ -8,6 +8,7 @@ namespace NamelessRogue.Engine.Components.Rendering
 {
     public class UiIconComponent : Component
     {
+        public UiIconComponent() { }
         public UiIconComponent(string id)
         {
             IconId = id;

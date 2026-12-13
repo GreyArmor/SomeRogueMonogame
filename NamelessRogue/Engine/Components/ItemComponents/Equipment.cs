@@ -19,6 +19,7 @@ namespace NamelessRogue.Engine.Components.ItemComponents
 
 		public Equipment()
 		{
+			PossibleSlots = new List<Slot>();
 		}
 
 		public override IComponent Clone()

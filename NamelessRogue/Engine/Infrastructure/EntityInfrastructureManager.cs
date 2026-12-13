@@ -40,7 +40,8 @@ namespace NamelessRogue.Engine.Infrastructure
 
         public static Entity GetEntity(Guid id)
         {
-            return entities.FirstOrDefault(x=>x.Id == id);
+            // The entity list is a fixed-capacity array with null holes; skip them.
+            return entities.FirstOrDefault(x => x != null && x.Id == id);
         }
         public static void AddEntity(Entity entity)
         {
@@ -177,6 +178,14 @@ namespace NamelessRogue.Engine.Infrastructure
             systems.Clear();
             components.Clear();
 
+            entities = new List<Entity>(new Entity[defaultCapacity]);
+            freeIndexes = new Queue<int>();
+            for (int i = 0; i < defaultCapacity; i++)
+            {
+                freeIndexes.Enqueue(i);
+            }
+            components = new Dictionary<Type, List<IComponent>>();
+            systems = new LinkedList<ISystem>();
         }
 	}
 }

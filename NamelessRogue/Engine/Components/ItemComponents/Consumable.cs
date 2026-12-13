@@ -39,6 +39,8 @@ namespace NamelessRogue.Engine.Components.ItemComponents
 
     public class Consumable : Component
     { 
+        public Consumable() { }
+
         public Consumable(IEnumerable<string> buffIds)
         {
             BuffIds = buffIds.ToList();

@@ -30,6 +30,12 @@ namespace NamelessRogue.Engine.Components.ChunksAndTiles
         
         private List<Entity> entitiesOnTile = new List<Entity>();
 
+        /// <summary>
+        /// Transient: entity indices captured during deserialization. ComplexPartsSerializer
+        /// resolves these into real entities once every entity exists (pass 3).
+        /// </summary>
+        public List<ulong> PendingEntityIndices = new List<ulong>();
+
         public bool AnyEntities()
         {
             return entitiesOnTile.Any();

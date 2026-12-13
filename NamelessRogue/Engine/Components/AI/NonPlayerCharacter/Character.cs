@@ -4,6 +4,10 @@ namespace NamelessRogue.Engine.Components.AI.NonPlayerCharacter
 {
     public class Character : Component
     {
+        public Character()
+        {
+        }
+
         public Character(string factionId)
         {
             FactionId = factionId;

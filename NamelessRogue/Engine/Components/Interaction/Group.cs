@@ -10,6 +10,8 @@ namespace NamelessRogue.Engine.Components.Interaction
 {
 	public class Group : Component
 	{
+		public Group() { }
+
 		public Group(string testId) {
 			TextId = testId;
 		}

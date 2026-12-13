@@ -18,7 +18,7 @@ namespace NamelessRogue.Engine.Components.Interaction
     }
     public class QuestHolder : Component
     {
-        public List<Quest> Quests { get; set; }
+        public List<Quest> Quests { get; set; } = new List<Quest>();
         public QuestHolder(){}
     }
 

@@ -93,6 +93,7 @@ public static class ComplexPartsSerializer
 			int sizeY = component.ChunkTiles[0]?.Length ?? 0;
 			int sizeZ = component.ChunkTiles[0]?.Length > 0 ? component.ChunkTiles[0][0]?.Length ?? 0 : 0;
 
+			var tileData = new List<uint>();
 			for (int x = 0; x < sizeX; x++)
 			{
 				for (int y = 0; y < sizeY; y++)
@@ -102,10 +103,11 @@ public static class ComplexPartsSerializer
 						var tile = component.ChunkTiles[x][y][z];
 						// Encode terrain (byte) and biome (byte) into a single uint
 						uint encoded = ((uint)tile.Terrain << 8) | (uint)tile.Biome;
-						table.TileData.Add(encoded);
+						tileData.Add(encoded);
 					}
 				}
 			}
+			table.TileData = tileData;
 		}
 
 		var maxSize = ChunkTable.Serializer.GetMaxSize(table);
@@ -230,11 +232,13 @@ public static class ComplexPartsSerializer
 
 		if (component.Chunks != null)
 		{
+			var chunkCoordinates = new List<int>();
 			foreach (var key in component.Chunks.Keys)
 			{
-				table.ChunkCoordinates.Add(key.X);
-				table.ChunkCoordinates.Add(key.Y);
+				chunkCoordinates.Add(key.X);
+				chunkCoordinates.Add(key.Y);
 			}
+			table.ChunkCoordinates = chunkCoordinates;
 		}
 
 		var maxSize = ChunkDataTable.Serializer.GetMaxSize(table);
@@ -462,15 +466,19 @@ public static class ComplexPartsSerializer
 		// Serialize vertices as Vector3 arrays
 		if (component.Vertices != null)
 		{
+			var vertices = new List<Schemas.Vector3>();
 			foreach (var v in component.Vertices)
-				table.Vertices.Add(new Schemas.Vector3 { X = v.X, Y = v.Y, Z = v.Z });
+				vertices.Add(new Schemas.Vector3 { X = v.X, Y = v.Y, Z = v.Z });
+			table.Vertices = vertices;
 		}
 
 		// Serialize indices
 		if (component.Indices != null)
 		{
+			var indices = new List<int>();
 			foreach (var idx in component.Indices)
-				table.Indices.Add(idx);
+				indices.Add(idx);
+			table.Indices = indices;
 		}
 
 		// Serialize bounding box
@@ -534,12 +542,18 @@ public static class ComplexPartsSerializer
 		var table = new Chunk3dGeometryHolderTable();
 
 		// Serialize dictionary keys and terrain geometry IDs
+		var keysX = new List<int>();
+		var keysY = new List<int>();
+		var terrainGeometryIds = new List<string>();
 		foreach (var kvp in component.ChunkGeometries)
 		{
-			table.ChunkGeometriesKeysX.Add(kvp.Key.X);
-			table.ChunkGeometriesKeysY.Add(kvp.Key.Y);
-			table.TerrainGeometryIds.Add(kvp.Value?.Item2?.GetType().Name ?? string.Empty);
+			keysX.Add(kvp.Key.X);
+			keysY.Add(kvp.Key.Y);
+			terrainGeometryIds.Add(kvp.Value?.Item2?.GetType().Name ?? string.Empty);
 		}
+		table.ChunkGeometriesKeysX = keysX;
+		table.ChunkGeometriesKeysY = keysY;
+		table.TerrainGeometryIds = terrainGeometryIds;
 
 		var maxSize = Chunk3dGeometryHolderTable.Serializer.GetMaxSize(table);
 		var buffer = new byte[maxSize];
@@ -662,11 +676,15 @@ public static class ComplexPartsSerializer
 
 		if (component.Points != null)
 		{
+			var pointsX = new List<int>();
+			var pointsY = new List<int>();
 			foreach (var p in component.Points)
 			{
-				table.PointsX.Add(p.X);
-				table.PointsY.Add(p.Y);
+				pointsX.Add(p.X);
+				pointsY.Add(p.Y);
 			}
+			table.PointsX = pointsX;
+			table.PointsY = pointsY;
 		}
 
 		var maxSize = AStarListPathTable.Serializer.GetMaxSize(table);
@@ -716,7 +734,9 @@ public static class ComplexPartsSerializer
 
 		if (component.CyberpunkTemplate?.TownNames != null)
 		{
-			table.CultureCityNames.Add(component.CyberpunkTemplate.TownNames);
+			table.CultureCityNames = component.CyberpunkTemplate.TownNames
+				.Split(' ', StringSplitOptions.RemoveEmptyEntries)
+				.ToList();
 		}
 
 		var maxSize = GameInstanceTable.Serializer.GetMaxSize(table);
@@ -854,6 +874,87 @@ public static class ComplexPartsSerializer
 			}
 		}
 
+		// Embed chunk payloads (tiles included) so loaded chunks can be restored
+		// statically instead of regenerated.
+		var chunks = worldMap.Chunks?.Chunks;
+		if (chunks != null && chunks.Count > 0)
+		{
+			var chunkTables = new List<ChunkTable>(chunks.Count);
+			foreach (var kvp in chunks)
+			{
+				var chunk = kvp.Value;
+				if (chunk == null) continue;
+
+				var chunkTable = new ChunkTable
+				{
+					ChunkSize = chunk.ChunkTiles?.Length ?? 16,
+					ChunkHeight = chunk.ChunkTiles?.Length > 0 && chunk.ChunkTiles[0]?.Length > 0 ? chunk.ChunkTiles[0][0]?.Length ?? 32 : 32,
+					WorldPositionBottomLeftX = chunk.WorldPositionBottomLeftCorner.X,
+					WorldPositionBottomLeftY = chunk.WorldPositionBottomLeftCorner.Y,
+					ChunkMapX = chunk.ChunkWorldMapLocationPoint.X,
+					ChunkMapY = chunk.ChunkWorldMapLocationPoint.Y,
+					BoundingBoxMinX = chunk.Bounds.Min.X,
+					BoundingBoxMinY = chunk.Bounds.Min.Y,
+					BoundingBoxMinZ = chunk.Bounds.Min.Z,
+					BoundingBoxMaxX = chunk.Bounds.Max.X,
+					BoundingBoxMaxY = chunk.Bounds.Max.Y,
+					BoundingBoxMaxZ = chunk.Bounds.Max.Z,
+					NonGroundPassable = chunk.NonGroundPassable,
+					IsAnyEntities = chunk.IsAnyEntities,
+					JustCreated = chunk.JustCreated
+				};
+
+				if (chunk.ChunkTiles != null)
+				{
+					int sizeX = chunk.ChunkTiles.Length;
+					int sizeY = chunk.ChunkTiles[0]?.Length ?? 0;
+					int sizeZ = chunk.ChunkTiles[0]?.Length > 0 ? chunk.ChunkTiles[0][0]?.Length ?? 0 : 0;
+
+					var tileData = new List<uint>();
+					var tilesetPositions = new List<string>();
+					var entityCounts = new List<int>();
+					var entityGuidLow = new List<ulong>();
+					var entityGuidHigh = new List<ulong>();
+
+					for (int x = 0; x < sizeX; x++)
+					{
+						for (int y = 0; y < sizeY; y++)
+						{
+							for (int z = 0; z < sizeZ; z++)
+							{
+								var tile = chunk.ChunkTiles[x][y][z];
+								if(tile == null)
+                                {
+                                    tileData.Add(0);
+                                    tilesetPositions.Add(string.Empty);
+                                    entityCounts.Add(0);
+                                    continue;
+                                }
+                                tileData.Add(((uint)tile.Terrain << 8) | (uint)tile.Biome);
+								tilesetPositions.Add(tile.TilesetPosition ?? string.Empty);
+
+								var entities = tile.GetEntities();
+								entityCounts.Add(entities.Count);
+								foreach (var entity in entities)
+								{
+									if (entity == null) continue;
+									entityGuidLow.Add(GuidToUlongLow(entity.Id));
+									entityGuidHigh.Add(GuidToUlongHigh(entity.Id));
+								}
+							}
+						}
+					}
+					chunkTable.TileData = tileData;
+					chunkTable.TilesetPositions = tilesetPositions;
+					chunkTable.TileEntityCounts = entityCounts;
+					chunkTable.TileEntityGuidLow = entityGuidLow;
+					chunkTable.TileEntityGuidHigh = entityGuidHigh;
+				}
+
+				chunkTables.Add(chunkTable);
+			}
+			table.Chunks = chunkTables;
+		}
 		var maxSize = WorldTemplateTable.Serializer.GetMaxSize(table);
 		var buffer = new byte[maxSize];
 		var bytesWritten = WorldTemplateTable.Serializer.Write(buffer, table);
@@ -879,7 +980,91 @@ public static class ComplexPartsSerializer
 		if (table.Resolution > 0)
 		{
 			var worldMap = new NamelessRogue.Engine.Generation.World.WorldMap(table.Resolution);
-			worldMap.Chunks = null;
+			// Restore chunks statically from the embedded payloads: tiles come
+			// from the save (no procedural regeneration) and chunks are marked
+			// loaded, so ChunkManagementSystem's reality bubble activates them
+			// without regenerating tiles.
+			if (table.Chunks != null && table.Chunks.Count > 0)
+			{
+				var chunks = new Dictionary<Point, Chunk>();
+				foreach (var chunkTable in table.Chunks)
+				{
+					var chunk = new Chunk();
+					var chunkTiles = new Tile[chunkTable.ChunkSize][][];
+					for (int x = 0; x < chunkTable.ChunkSize; x++)
+					{
+						chunkTiles[x] = new Tile[chunkTable.ChunkSize][];
+						for (int y = 0; y < chunkTable.ChunkSize; y++)
+						{
+							chunkTiles[x][y] = new Tile[chunkTable.ChunkHeight];
+						}
+					}
+
+					int tileIndex = 0;
+					int guidIndex = 0;
+					for (int x = 0; x < chunkTable.ChunkSize; x++)
+					{
+						for (int y = 0; y < chunkTable.ChunkSize; y++)
+						{
+							for (int z = 0; z < chunkTable.ChunkHeight; z++)
+							{
+								if (tileIndex >= chunkTable.TileData.Count)
+								{
+									chunkTiles[x][y][z] = new Tile(Engine.Infrastructure.TerrainTypes.Nothingness, Engine.Generation.World.Biomes.None);
+									continue;
+								}
+
+								uint encoded = chunkTable.TileData[tileIndex];
+								var tile = new Tile((Engine.Infrastructure.TerrainTypes)(encoded >> 8), (Engine.Generation.World.Biomes)(encoded & 0xFF));
+								if (chunkTable.TilesetPositions != null && tileIndex < chunkTable.TilesetPositions.Count)
+								{
+									tile.TilesetPosition = chunkTable.TilesetPositions[tileIndex] ?? string.Empty;
+								}
+								chunkTiles[x][y][z] = tile;
+
+								if (chunkTable.TileEntityCounts != null && tileIndex < chunkTable.TileEntityCounts.Count)
+								{
+									int entityCount = chunkTable.TileEntityCounts[tileIndex];
+									for (int e = 0; e < entityCount; e++)
+									{
+										if (guidIndex >= chunkTable.TileEntityGuidLow.Count || guidIndex >= chunkTable.TileEntityGuidHigh.Count) break;
+										var entityGuid = UlongsToGuid(chunkTable.TileEntityGuidLow[guidIndex], chunkTable.TileEntityGuidHigh[guidIndex]);
+										guidIndex++;
+										var entity = EntityInfrastructureManager.GetEntity(entityGuid);
+										if (entity != null)
+										{
+											tile.AddEntity(entity);
+										}
+									}
+								}
+								tileIndex++;
+							}
+						}
+					}
+
+					chunk.ChunkTiles = chunkTiles;
+					chunk.WorldPositionBottomLeftCorner = new Point(chunkTable.WorldPositionBottomLeftX, chunkTable.WorldPositionBottomLeftY);
+					chunk.Bounds = new BoundingBox(
+						new Vector3(chunkTable.BoundingBoxMinX, chunkTable.BoundingBoxMinY, chunkTable.BoundingBoxMinZ),
+						new Vector3(chunkTable.BoundingBoxMaxX, chunkTable.BoundingBoxMaxY, chunkTable.BoundingBoxMaxZ));
+					chunk.ChunkWorldMapLocationPoint = new Point(chunkTable.ChunkMapX, chunkTable.ChunkMapY);
+					chunk.JustCreated = chunkTable.JustCreated;
+					chunk.Loaded = true;
+					chunk.IsActive = false;
+					chunk.IsAnyEntities = chunkTable.IsAnyEntities;
+
+					var nonGroundProp = typeof(Chunk).GetProperty("NonGroundPassable", BindingFlags.Public | BindingFlags.Instance);
+					nonGroundProp?.GetSetMethod(true)?.Invoke(chunk, new object[] { chunkTable.NonGroundPassable });
+
+					chunks.Add(new Point(chunkTable.ChunkMapX, chunkTable.ChunkMapY), chunk);
+				}
+
+				var chunkData = new ChunkData();
+				chunkData.Chunks = chunks;
+				chunkData.RealityBubbleChunks = new Dictionary<Point, Chunk>();
+				chunkData.WorldMap = worldMap;
+				worldMap.Chunks = chunkData;
+			}
 
 			var index = 0;
 			for (int y = 0; y < table.Resolution; y++)

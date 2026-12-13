@@ -17,12 +17,16 @@ namespace NamelessRogue.Engine.Components.Interaction
     }
     public class DroppedItemsComponent : Component
     {
+        private List<DroppedItem> _droppedItems = new List<DroppedItem>();
+
+        public DroppedItemsComponent() { }
+
         public DroppedItemsComponent(IEnumerable<DroppedItem> droppedItems)
         {
-            DroppedItems = droppedItems.ToList();
+            _droppedItems = droppedItems.ToList();
         }
 
-        public IEnumerable<DroppedItem> DroppedItems { get; }
+        public IEnumerable<DroppedItem> DroppedItems => _droppedItems;
 
         public virtual IComponent Clone()
         {

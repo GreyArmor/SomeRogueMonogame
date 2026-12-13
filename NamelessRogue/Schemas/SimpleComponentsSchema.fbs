@@ -279,6 +279,10 @@ table WorldMapCameraComponent (fs_serializer) {
 	PositionY: float;
 	Zoom: int;
 }
+
+table StreetlightsStatusKeeper (fs_serializer) {
+	VerticalMovementAllowed: bool;
+}
 // ============================================================================
 // Phase 3 - Collection Components (List, Dictionary, Nested)
 // ============================================================================

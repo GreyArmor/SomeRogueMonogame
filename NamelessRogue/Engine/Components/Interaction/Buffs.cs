@@ -20,6 +20,10 @@ namespace NamelessRogue.Engine.Components.Interaction
 
     public class ModifiersCollection : Component {
 
+        public ModifiersCollection()
+        {
+        }
+
         public ModifiersCollection(Entity accumulator)
         {
             this.Accumulator = accumulator;

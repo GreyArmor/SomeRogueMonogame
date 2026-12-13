@@ -21,6 +21,8 @@ using System.Linq;
 using System.Reflection;
 
 // Aliases to disambiguate runtime component types from generated FlatSharp schema types
+using WorldTemplate = NamelessRogue.Engine.Generation.World.WorldTemplate;
+using StreetlightsStatusKeeper = NamelessRogue.Engine.Components.Environment.StreetlightsStatusKeeper;
 using Position = NamelessRogue.Engine.Components.Physical.Position;
 using Drawable = NamelessRogue.Engine.Components.Rendering.Drawable;
 using ConsoleCamera = NamelessRogue.Engine.Components.Rendering.ConsoleCamera;
@@ -105,6 +107,8 @@ public static class ComponentMapper
                     Register<NamelessRogue.Engine.Components.ChunksAndTiles.Tile, Schemas.TileTable>();
                     Register<NamelessRogue.Engine.Components.ChunksAndTiles.Chunk, Schemas.ChunkTable>();
                     Register<NamelessRogue.Engine.Components.ChunksAndTiles.ChunkData, Schemas.ChunkDataTable>();
+                    Register<WorldTemplate, Schemas.WorldTemplateTable>();
+                    Register<StreetlightsStatusKeeper, Schemas.StreetlightsStatusKeeper>();
                     Register<NamelessRogue.Engine.Components.AI.Pathfinder.FlowPathTuple, Schemas.FlowPathTupleTable>();
                     Register<NamelessRogue.Engine.Components.AI.Pathfinder.AStarListPath, Schemas.AStarListPathTable>();
                     Register<NamelessRogue.Engine.Components.Physical.ProjectileComponent, Schemas.ProjectileComponentTable>();
@@ -228,6 +232,8 @@ public static class ComponentMapper
         if (component is NamelessRogue.Engine.Components.ChunksAndTiles.Tile tile) return ComplexPartsSerializer.SerializeTile(tile, context);
         if (component is NamelessRogue.Engine.Components.ChunksAndTiles.Chunk chunk) return ComplexPartsSerializer.SerializeChunk(chunk, context);
         if (component is NamelessRogue.Engine.Components.ChunksAndTiles.ChunkData chunkData) return ComplexPartsSerializer.SerializeChunkData(chunkData, context);
+        if (component is WorldTemplate worldTemplate) return ComplexPartsSerializer.SerializeWorldTemplate(worldTemplate, context);
+        if (component is StreetlightsStatusKeeper streetlightsKeeper) return SerializeStreetlightsStatusKeeper(streetlightsKeeper);
         if (component is NamelessRogue.Engine.Components.Physical.ProjectileComponent proj) return ComplexPartsSerializer.SerializeProjectileComponent(proj, context);
         if (component is NamelessRogue.Engine.Components.Environment.AnimatedSpriteObject sprite) return ComplexPartsSerializer.SerializeAnimatedSpriteObject(sprite, context);
         if (component is NamelessRogue.Engine.Components.Geometry3D geo) return ComplexPartsSerializer.SerializeGeometry3D(geo, context);
@@ -261,6 +267,7 @@ public static class ComponentMapper
         if (componentType == typeof(NamelessRogue.Engine.Components.ChunksAndTiles.Tile)) return ComplexPartsSerializer.DeserializeTile(data, componentType, context);
         if (componentType == typeof(NamelessRogue.Engine.Components.ChunksAndTiles.Chunk)) return ComplexPartsSerializer.DeserializeChunk(data, componentType, context);
         if (componentType == typeof(NamelessRogue.Engine.Components.ChunksAndTiles.ChunkData)) return ComplexPartsSerializer.DeserializeChunkData(data, componentType, context);
+        if (componentType == typeof(WorldTemplate)) return ComplexPartsSerializer.DeserializeWorldTemplate(data, componentType, context);
         if (componentType == typeof(NamelessRogue.Engine.Components.AI.Pathfinder.FlowPathTuple)) return ComplexPartsSerializer.DeserializeFlowPathTuple(data, componentType, context);
         if (componentType == typeof(NamelessRogue.Engine.Components.AI.Pathfinder.AStarListPath)) return ComplexPartsSerializer.DeserializeAStarListPath(data, componentType, context);
         if (componentType == typeof(NamelessRogue.Engine.Components.Physical.ProjectileComponent)) return ComplexPartsSerializer.DeserializeProjectileComponent(data, componentType, context);
@@ -300,6 +307,7 @@ public static class ComponentMapper
         else if (componentType == typeof(ConsoleCamera)) MapConsoleCamera(table, instance);
         else if (componentType == typeof(UiIconComponent)) MapUiIcon(table, instance);
         else if (componentType == typeof(Description)) MapDescription(table, instance);
+        else if (componentType == typeof(StreetlightsStatusKeeper)) MapStreetlightsStatusKeeper(table, instance);
         else MapTableToComponent(table, instance);
 
         return instance;
@@ -320,12 +328,9 @@ public static class ComponentMapper
         table.Immobile = component.Immobile;
         table.FactionId = component.FactionId ?? string.Empty;
 
-        foreach (var ws in component.WeaponStats)
-            table.WeaponStatsList.Add(new Schemas.WeaponStats { MinimumDamage = ws.MinimumDamage, MaximumDamage = ws.MaximumDamage, Range = ws.Range, AttackType = (Schemas.AttackType)ws.AttackType, DamageType = (Schemas.DamageType)ws.DamageType, AmmoType = (Schemas.AmmoType)ws.AmmoType, AmmoInClip = ws.AmmoInClip, CurrentAmmo = ws.CurrentAmmo });
-        foreach (var rs in component.Resistances)
-            table.ResistancesList.Add(new Schemas.ResistanceStat { DamageType = (Schemas.DamageType)rs.DamageType, Value = new Schemas.SimpleStat { Value = rs.Value.Value, MinValue = rs.Value.MinValue, MaxValue = rs.Value.MaxValue } });
-        foreach (var as2 in component.Armor)
-            table.ArmorList.Add(new Schemas.ArmorStats { DamageType = (Schemas.DamageType)as2.DamageType, Value = new Schemas.SimpleStat { Value = as2.Value.Value, MinValue = as2.Value.MinValue, MaxValue = as2.Value.MaxValue } });
+        table.WeaponStatsList = component.WeaponStats.Select(ws => new Schemas.WeaponStats { MinimumDamage = ws.MinimumDamage, MaximumDamage = ws.MaximumDamage, Range = ws.Range, AttackType = (Schemas.AttackType)ws.AttackType, DamageType = (Schemas.DamageType)ws.DamageType, AmmoType = (Schemas.AmmoType)ws.AmmoType, AmmoInClip = ws.AmmoInClip, CurrentAmmo = ws.CurrentAmmo }).ToList();
+        table.ResistancesList = component.Resistances.Select(rs => new Schemas.ResistanceStat { DamageType = (Schemas.DamageType)rs.DamageType, Value = new Schemas.SimpleStat { Value = rs.Value.Value, MinValue = rs.Value.MinValue, MaxValue = rs.Value.MaxValue } }).ToList();
+        table.ArmorList = component.Armor.Select(as2 => new Schemas.ArmorStats { DamageType = (Schemas.DamageType)as2.DamageType, Value = new Schemas.SimpleStat { Value = as2.Value.Value, MinValue = as2.Value.MinValue, MaxValue = as2.Value.MaxValue } }).ToList();
 
         var maxSize = Schemas.CharacterStatsCollection.Serializer.GetMaxSize(table);
         var buffer = new byte[maxSize];
@@ -336,7 +341,7 @@ public static class ComponentMapper
     private static byte[] SerializeAssociatedBuffs(AssociatedBuffs component, object instance)
     {
         var table = (Schemas.AssociatedBuffsCollection)instance;
-        foreach (var id in component.BuffIds) table.BuffIds.Add(id);
+        table.BuffIds = component.BuffIds?.ToList() ?? new List<string>();
         var maxSize = Schemas.AssociatedBuffsCollection.Serializer.GetMaxSize(table);
         var buffer = new byte[maxSize];
         var bytesWritten = Schemas.AssociatedBuffsCollection.Serializer.Write(buffer, table);
@@ -346,8 +351,7 @@ public static class ComponentMapper
     private static byte[] SerializeItemsHolder(ItemsHolder component, object instance, SerializationContext context)
     {
         var table = (Schemas.ItemsHolderCollection)instance;
-        foreach (var entity in component.Items)
-            table.ItemRefs.Add(new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 });
+        table.ItemRefs = component.Items.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
         var maxSize = Schemas.ItemsHolderCollection.Serializer.GetMaxSize(table);
         var buffer = new byte[maxSize];
         var bytesWritten = Schemas.ItemsHolderCollection.Serializer.Write(buffer, table);
@@ -357,6 +361,7 @@ public static class ComponentMapper
     private static byte[] SerializeEquipmentSlots(EquipmentSlots component, object instance, SerializationContext context)
     {
         var table = (Schemas.EquipmentSlotsCollection)instance;
+        var slots = new List<Schemas.EquipmentSlot>();
         foreach (var tuple in component.Slots)
         {
             var slot = new Schemas.EquipmentSlot { SlotType = (Schemas.Slot)tuple.Item1 };
@@ -366,8 +371,9 @@ public static class ComponentMapper
                 if (eqEntity != null)
                     slot.EquipmentEntityRef = new Schemas.EntityRef { EntityIndex = (ulong)eqEntity.Index, ComponentTypeHash = 0 };
             }
-            table.Slots.Add(slot);
+            slots.Add(slot);
         }
+        table.Slots = slots;
         table.HolderRef = new Schemas.EntityRef { EntityIndex = 0, ComponentTypeHash = 0 };
         var maxSize = Schemas.EquipmentSlotsCollection.Serializer.GetMaxSize(table);
         var buffer = new byte[maxSize];
@@ -378,7 +384,7 @@ public static class ComponentMapper
     private static byte[] SerializeEquipment(Equipment component, object instance)
     {
         var table = (Schemas.EquipmentCollection)instance;
-        foreach (var slot in component.PossibleSlots) table.PossibleSlots.Add((Schemas.Slot)slot);
+        table.PossibleSlots = component.PossibleSlots?.Select(slot => (Schemas.Slot)slot).ToList() ?? new List<Schemas.Slot>();
         var maxSize = Schemas.EquipmentCollection.Serializer.GetMaxSize(table);
         var buffer = new byte[maxSize];
         var bytesWritten = Schemas.EquipmentCollection.Serializer.Write(buffer, table);
@@ -395,14 +401,16 @@ public static class ComponentMapper
             var questHolderBytesWritten = Schemas.QuestHolderCollection.Serializer.Write(questHolderBuffer, table);
             return questHolderBuffer.Take(questHolderBytesWritten).ToArray();
         }
+        var quests = new List<Schemas.Quest>();
         foreach (var quest in component.Quests)
         {
             var q = new Schemas.Quest { Status = (Schemas.QuestStatus)quest.Status };
-            if (quest.Milestones != null) foreach (var m in quest.Milestones) q.Milestones.Add(m);
+            if (quest.Milestones != null) q.Milestones = quest.Milestones.ToList();
             if (quest.RooNode != null) q.RootNode = SerializeQuestNode(quest.RooNode, context);
             if (quest.CurrentNode != null) q.CurrentNode = SerializeQuestNode(quest.CurrentNode, context);
-            table.Quests.Add(q);
+            quests.Add(q);
         }
+        table.Quests = quests;
         var maxSize = Schemas.QuestHolderCollection.Serializer.GetMaxSize(table);
         var buffer = new byte[maxSize];
         var bytesWritten = Schemas.QuestHolderCollection.Serializer.Write(buffer, table);
@@ -412,10 +420,10 @@ public static class ComponentMapper
     private static Schemas.QuestNode SerializeQuestNode(Engine.Components.Interaction.QuestNode node, SerializationContext context)
     {
         var qn = new Schemas.QuestNode { Id = node.Id ?? string.Empty, Name = node.Name ?? string.Empty, DescriptionText = node.Description ?? string.Empty, ProgressCondition = (Schemas.QuestType)node.ProgressCondition };
-        if (node.ChildNodes != null) foreach (var child in node.ChildNodes) qn.ChildNodes.Add(SerializeQuestNode(child, context));
-        if (node.Items != null) foreach (var entity in node.Items) qn.Items.Add(new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 });
-        if (node.NPCs != null) foreach (var entity in node.NPCs) qn.NPCs.Add(new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 });
-        if (node.Locations != null) foreach (var entity in node.Locations) qn.Locations.Add(new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 });
+        if (node.ChildNodes != null) qn.ChildNodes = node.ChildNodes.Select(child => SerializeQuestNode(child, context)).ToList();
+        if (node.Items != null) qn.Items = node.Items.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
+        if (node.NPCs != null) qn.NPCs = node.NPCs.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
+        if (node.Locations != null) qn.Locations = node.Locations.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
         return qn;
     }
 
@@ -424,8 +432,7 @@ public static class ComponentMapper
         var table = (Schemas.GroupCollection)instance;
         table.TextId = component.TextId ?? string.Empty;
         table.FormationMaintained = component.FormationMaintained;
-        foreach (var entity in component.EntitiesInGroup)
-            table.EntitiesInGroup.Add(new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 });
+        table.EntitiesInGroup = component.EntitiesInGroup.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
         if (component.FlagbearerId != null)
             table.FlagbearerId = new Schemas.EntityRef { EntityIndex = (ulong)component.FlagbearerId.Index, ComponentTypeHash = 0 };
         var maxSize = Schemas.GroupCollection.Serializer.GetMaxSize(table);
@@ -452,8 +459,7 @@ public static class ComponentMapper
         var table = (Schemas.ModifiersCollectionTable)instance;
         if (component.Accumulator != null)
             table.AccumulatorRef = new Schemas.EntityRef { EntityIndex = (ulong)component.Accumulator.Index, ComponentTypeHash = 0 };
-        foreach (var entity in component.ModifierEntities)
-            table.ModifierEntities.Add(new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 });
+        table.ModifierEntities = component.ModifierEntities.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
         var maxSize = Schemas.ModifiersCollectionTable.Serializer.GetMaxSize(table);
         var buffer = new byte[maxSize];
         var bytesWritten = Schemas.ModifiersCollectionTable.Serializer.Write(buffer, table);
@@ -483,8 +489,7 @@ public static class ComponentMapper
     {
         var table = (Schemas.BuildingCollection)instance;
         var parts = component.getBuildingParts();
-        foreach (var entity in parts)
-            table.BuildingParts.Add(new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 });
+        table.BuildingParts = parts.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
         var maxSize = Schemas.BuildingCollection.Serializer.GetMaxSize(table);
         var buffer = new byte[maxSize];
         var bytesWritten = Schemas.BuildingCollection.Serializer.Write(buffer, table);
@@ -494,8 +499,7 @@ public static class ComponentMapper
     private static byte[] SerializeDroppedItemsComponent(DroppedItemsComponent component, object instance)
     {
         var table = (Schemas.DroppedItemsComponentTable)instance;
-        foreach (var di in component.DroppedItems)
-            table.DroppedItems.Add(new Schemas.DroppedItem { ItemId = di.ItemId ?? string.Empty, Probability = di.Probability });
+        table.DroppedItems = component.DroppedItems.Select(di => new Schemas.DroppedItem { ItemId = di.ItemId ?? string.Empty, Probability = di.Probability }).ToList();
         var maxSize = Schemas.DroppedItemsComponentTable.Serializer.GetMaxSize(table);
         var buffer = new byte[maxSize];
         var bytesWritten = Schemas.DroppedItemsComponentTable.Serializer.Write(buffer, table);
@@ -507,11 +511,10 @@ public static class ComponentMapper
         var table = (Schemas.CharacterCollection)instance;
         table.FactionId = component.FactionId ?? string.Empty;
         if (component.FactionRelations != null)
-            foreach (var kvp in component.FactionRelations)
-            {
-                table.FactionRelationsKeys.Add(kvp.Key);
-                table.FactionRelationsValues.Add(kvp.Value);
-            }
+        {
+            table.FactionRelationsKeys = component.FactionRelations.Keys.ToList();
+            table.FactionRelationsValues = component.FactionRelations.Values.ToList();
+        }
         var maxSize = Schemas.CharacterCollection.Serializer.GetMaxSize(table);
         var buffer = new byte[maxSize];
         var bytesWritten = Schemas.CharacterCollection.Serializer.Write(buffer, table);
@@ -530,13 +533,13 @@ public static class ComponentMapper
         cs.NeuralLoad = new NamelessRogue.Engine.Components.Stats.SimpleStat(t.NeuralLoad.Value, t.NeuralLoad.MinValue, t.NeuralLoad.MaxValue);
         cs.Money = t.Money; cs.Immobile = t.Immobile; cs.FactionId = t.FactionId;
         cs.WeaponStats.Clear();
-        foreach (var ws in t.WeaponStatsList)
+        foreach (var ws in t.WeaponStatsList ?? Enumerable.Empty<Schemas.WeaponStats>())
             cs.WeaponStats.Add(new NamelessRogue.Engine.Components.ItemComponents.WeaponStats { MinimumDamage = ws.MinimumDamage, MaximumDamage = ws.MaximumDamage, Range = ws.Range, AttackType = (NamelessRogue.Engine.Components.ItemComponents.AttackType)ws.AttackType, DamageType = (NamelessRogue.Engine.Components.Stats.DamageType)ws.DamageType, AmmoType = (NamelessRogue.Engine.Components.ItemComponents.AmmoType)ws.AmmoType, AmmoInClip = ws.AmmoInClip, CurrentAmmo = ws.CurrentAmmo });
         cs.Resistances.Clear();
-        foreach (var rs in t.ResistancesList)
+        foreach (var rs in t.ResistancesList ?? Enumerable.Empty<Schemas.ResistanceStat>())
             cs.Resistances.Add(new NamelessRogue.Engine.Components.Stats.ResistanceStat { DamageType = (NamelessRogue.Engine.Components.Stats.DamageType)rs.DamageType, Value = new NamelessRogue.Engine.Components.Stats.SimpleStat(rs.Value.Value, rs.Value.MinValue, rs.Value.MaxValue) });
         cs.Armor.Clear();
-        foreach (var as2 in t.ArmorList)
+        foreach (var as2 in t.ArmorList ?? Enumerable.Empty<Schemas.ArmorStats>())
             cs.Armor.Add(new NamelessRogue.Engine.Components.Stats.ArmorStats { DamageType = (NamelessRogue.Engine.Components.Stats.DamageType)as2.DamageType, Value = new NamelessRogue.Engine.Components.Stats.SimpleStat(as2.Value.Value, as2.Value.MinValue, as2.Value.MaxValue) });
     }
 
@@ -545,7 +548,7 @@ public static class ComponentMapper
         var t = (Schemas.AssociatedBuffsCollection)table;
         var ab = (AssociatedBuffs)component;
         ab.BuffIds.Clear();
-        foreach (var id in t.BuffIds) ab.BuffIds.Add(id);
+        foreach (var id in t.BuffIds ?? Enumerable.Empty<string>()) ab.BuffIds.Add(id);
     }
 
     private static void MapItemsHolder(object table, Component component, SerializationContext context)
@@ -559,7 +562,7 @@ public static class ComponentMapper
         var t = (Schemas.EquipmentSlotsCollection)table;
         var es = (EquipmentSlots)component;
         es.Slots.Clear();
-        foreach (var slot in t.Slots)
+        foreach (var slot in t.Slots ?? Enumerable.Empty<Schemas.EquipmentSlot>())
             es.Slots.Add(new Tuple<NamelessRogue.Engine.Components.ItemComponents.Slot, NamelessRogue.Engine.Components.ItemComponents.EquipmentSlot>((NamelessRogue.Engine.Components.ItemComponents.Slot)slot.SlotType, new NamelessRogue.Engine.Components.ItemComponents.EquipmentSlot((NamelessRogue.Engine.Components.ItemComponents.Slot)slot.SlotType)));
     }
 
@@ -568,7 +571,7 @@ public static class ComponentMapper
         var t = (Schemas.EquipmentCollection)table;
         var eq = (Equipment)component;
         eq.PossibleSlots.Clear();
-        foreach (var slot in t.PossibleSlots) eq.PossibleSlots.Add((NamelessRogue.Engine.Components.ItemComponents.Slot)slot);
+        foreach (var slot in t.PossibleSlots ?? Enumerable.Empty<Schemas.Slot>()) eq.PossibleSlots.Add((NamelessRogue.Engine.Components.ItemComponents.Slot)slot);
     }
 
     private static void MapQuestHolder(object table, Component component, SerializationContext context)
@@ -576,9 +579,9 @@ public static class ComponentMapper
         var t = (Schemas.QuestHolderCollection)table;
         var qh = (QuestHolder)component;
         qh.Quests = new List<Engine.Components.Interaction.Quest>();
-        foreach (var q in t.Quests)
+        foreach (var q in t.Quests ?? Enumerable.Empty<Schemas.Quest>())
         {
-            var quest = new Engine.Components.Interaction.Quest { Status = (Engine.Components.Interaction.QuestStatus)q.Status, Milestones = new List<string>(q.Milestones), RooNode = DeserializeQuestNode(q.RootNode, context), CurrentNode = DeserializeQuestNode(q.CurrentNode, context) };
+            var quest = new Engine.Components.Interaction.Quest { Status = (Engine.Components.Interaction.QuestStatus)q.Status, Milestones = q.Milestones?.ToList() ?? new List<string>(), RooNode = DeserializeQuestNode(q.RootNode, context), CurrentNode = DeserializeQuestNode(q.CurrentNode, context) };
             qh.Quests.Add(quest);
         }
     }
@@ -587,10 +590,10 @@ public static class ComponentMapper
     {
         if (tableNode == null) return null;
         var node = new Engine.Components.Interaction.QuestNode { Id = tableNode.Id, Name = tableNode.Name, Description = tableNode.DescriptionText, ProgressCondition = (Engine.Components.Interaction.QuestType)tableNode.ProgressCondition, ChildNodes = new List<Engine.Components.Interaction.QuestNode>(), Items = new List<Engine.Infrastructure.Entity>(), NPCs = new List<Engine.Infrastructure.Entity>(), Locations = new List<Engine.Infrastructure.Entity>() };
-        foreach (var child in tableNode.ChildNodes) node.ChildNodes.Add(DeserializeQuestNode(child, context));
-        foreach (var ref2 in tableNode.Items) { var e = ResolveEntityReference(ref2, context); if (e != null) node.Items.Add(e); }
-        foreach (var ref2 in tableNode.NPCs) { var e = ResolveEntityReference(ref2, context); if (e != null) node.NPCs.Add(e); }
-        foreach (var ref2 in tableNode.Locations) { var e = ResolveEntityReference(ref2, context); if (e != null) node.Locations.Add(e); }
+        foreach (var child in tableNode.ChildNodes ?? Enumerable.Empty<Schemas.QuestNode>()) node.ChildNodes.Add(DeserializeQuestNode(child, context));
+        foreach (var ref2 in tableNode.Items ?? Enumerable.Empty<Schemas.EntityRef>()) { var e = ResolveEntityReference(ref2, context); if (e != null) node.Items.Add(e); }
+        foreach (var ref2 in tableNode.NPCs ?? Enumerable.Empty<Schemas.EntityRef>()) { var e = ResolveEntityReference(ref2, context); if (e != null) node.NPCs.Add(e); }
+        foreach (var ref2 in tableNode.Locations ?? Enumerable.Empty<Schemas.EntityRef>()) { var e = ResolveEntityReference(ref2, context); if (e != null) node.Locations.Add(e); }
         return node;
     }
 
@@ -600,7 +603,7 @@ public static class ComponentMapper
         var g = (Group)component;
         g.TextId = t.TextId; g.FormationMaintained = t.FormationMaintained;
         g.EntitiesInGroup.Clear();
-        foreach (var ref2 in t.EntitiesInGroup) { var e = ResolveEntityReference(ref2, context); if (e != null) g.EntitiesInGroup.Add(e); }
+        foreach (var ref2 in t.EntitiesInGroup ?? Enumerable.Empty<Schemas.EntityRef>()) { var e = ResolveEntityReference(ref2, context); if (e != null) g.EntitiesInGroup.Add(e); }
         if (t.FlagbearerId.EntityIndex > 0) { var fb = ResolveEntityReference(t.FlagbearerId, context); if (fb != null) { var flagProp = typeof(Group).GetProperty("FlagbearerId", BindingFlags.NonPublic | BindingFlags.Instance); if (flagProp != null) flagProp.SetValue(g, fb); } }
     }
 
@@ -618,7 +621,7 @@ public static class ComponentMapper
         var mc = (ModifiersCollection)component;
         if (t.AccumulatorRef.EntityIndex > 0) { var a = ResolveEntityReference(t.AccumulatorRef, context); if (a != null) mc.Accumulator = a; }
         mc.ModifierEntities.Clear();
-        foreach (var ref2 in t.ModifierEntities) { var e = ResolveEntityReference(ref2, context); if (e != null) mc.ModifierEntities.Add(e); }
+        foreach (var ref2 in t.ModifierEntities ?? Enumerable.Empty<Schemas.EntityRef>()) { var e = ResolveEntityReference(ref2, context); if (e != null) mc.ModifierEntities.Add(e); }
     }
 
     private static void MapTimedModifier(object table, Component component)
@@ -635,7 +638,7 @@ public static class ComponentMapper
         var t = (Schemas.BuildingCollection)table;
         var b = (Building)component;
         var parts = new List<Entity>();
-        foreach (var ref2 in t.BuildingParts) { var e = ResolveEntityReference(ref2, context); if (e != null) parts.Add(e); }
+        foreach (var ref2 in t.BuildingParts ?? Enumerable.Empty<Schemas.EntityRef>()) { var e = ResolveEntityReference(ref2, context); if (e != null) parts.Add(e); }
         b.setBuildingParts(parts);
     }
 
@@ -702,6 +705,21 @@ public static class ComponentMapper
         var t = (Schemas.Position)table;
         var p = (Position)component;
         p.Point = new Engine.Utility.Vector3Int(t.X, t.Y, t.Z);
+    }
+
+    private static byte[] SerializeStreetlightsStatusKeeper(StreetlightsStatusKeeper component)
+    {
+        var table = new Schemas.StreetlightsStatusKeeper { VerticalMovementAllowed = component.VerticalMovementAllowed };
+        var maxSize = GetMaxSize(table.GetType(), table);
+        if (maxSize <= 0) return Array.Empty<byte>();
+        var buffer = new byte[maxSize];
+        var bytesWritten = WriteToBuffer(table.GetType(), buffer, table);
+        return bytesWritten > 0 ? buffer.Take(bytesWritten).ToArray() : Array.Empty<byte>();
+    }
+
+    private static void MapStreetlightsStatusKeeper(object table, Component component)
+    {
+        ((StreetlightsStatusKeeper)component).VerticalMovementAllowed = ((Schemas.StreetlightsStatusKeeper)table).VerticalMovementAllowed;
     }
 
     private static byte[] SerializeDrawable(Drawable component)
@@ -790,7 +808,7 @@ public static class ComponentMapper
     {
         var table = new Schemas.Consumable();
         if (component.BuffIds != null)
-            foreach (var id in component.BuffIds) table.BuffIds.Add(id);
+            table.BuffIds = component.BuffIds.ToList();
         return WriteTable(Schemas.Consumable.Serializer, table);
     }
 
@@ -799,7 +817,7 @@ public static class ComponentMapper
         var t = (Schemas.Consumable)table;
         var consumable = (Consumable)component;
         consumable.BuffIds.Clear();
-        foreach (var id in t.BuffIds) consumable.BuffIds.Add(id);
+        foreach (var id in t.BuffIds ?? Enumerable.Empty<string>()) consumable.BuffIds.Add(id);
     }
 
     private static byte[] SerializeBuff(Buff component)

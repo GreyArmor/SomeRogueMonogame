@@ -5,6 +5,10 @@ namespace NamelessRogue.Engine.Components.ItemComponents
 {
     public class AssociatedBuffs : Component
     {
+        public AssociatedBuffs()
+        {
+        }
+
         public AssociatedBuffs(IEnumerable<string> buffIds)
         {
             BuffIds = buffIds.ToList();

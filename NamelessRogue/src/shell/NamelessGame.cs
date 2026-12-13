@@ -14,6 +14,7 @@ using NamelessRogue.Engine.Components.Environment;
 using NamelessRogue.Engine.Components.Interaction;
 using NamelessRogue.Engine.Components.ItemComponents;
 using NamelessRogue.Engine.Components.Physical;
+using NamelessRogue.Engine.Components.Rendering;
 using NamelessRogue.Engine.Context;
 using NamelessRogue.Engine.Factories;
 using NamelessRogue.Engine.Generation;
@@ -24,6 +25,7 @@ using NamelessRogue.Engine.Serialization;
 using NamelessRogue.Engine.Sounds;
 using NamelessRogue.Engine.Systems;
 using NamelessRogue.Engine.Systems.Ingame;
+using NamelessRogue.Engine.Systems.Map;
 using NamelessRogue.Engine.UI;
 using NamelessRogue.Engine.Utility;
 using RenderingLibrary;
@@ -97,7 +99,8 @@ namespace NamelessRogue.shell
 		// this lookup is very expensive, avoid using in loops
         public List<Entity> GetEntitiesByComponentClass<T>() where T : IComponent
 		{
-			List<Entity> results = EntityInfrastructureManager.Entities.Where(v => v.GetComponentOfType<T>() != null).ToList();
+			// The entity list is a fixed-capacity array with null holes; skip them.
+			List<Entity> results = EntityInfrastructureManager.Entities.Where(v => v != null && v.GetComponentOfType<T>() != null).ToList();
 			return results;
 		}
 
@@ -105,6 +108,55 @@ namespace NamelessRogue.shell
 		public Entity GetEntityByComponentClass<T>() where T : IComponent
 		{
 			return GetEntitiesByComponentClass<T>().FirstOrDefault();
+		}
+
+		/// <summary>
+		/// Rebinds the shell's entity references to the entities restored by the most recent
+		/// SaveManager.LoadGame call. Deserialization re-registers entities in
+		/// EntityInfrastructureManager, but these properties still point at pre-load entities,
+		/// so they must be rebound here (mirrors OldSaveManager.LoadGame).
+		/// </summary>
+		public void RestoreEntityReferences()
+		{
+			PlayerEntity = GetEntityByComponentClass<Player>();
+			FollowedByCameraEntity = GetEntityByComponentClass<FollowedByCamera>() ?? PlayerEntity;
+			CameraEntity = GetEntityByComponentClass<ConsoleCamera>();
+			CursorEntity = GetEntityByComponentClass<Cursor>();
+			TargeterEntity = GetEntityByComponentClass<TergeterComponent>();
+			WorldMapCameraEntity = GetEntityByComponentClass<WorldMapCameraComponent>();
+			StreetLightsKeeper = GetEntityByComponentClass<StreetlightsStatusKeeper>();
+			WorldTemplateEntity = GetEntityByComponentClass<WorldTemplate>();
+
+			// TestMapPosition anchors the reality bubble and is runtime-only, so
+			// restore it from the player's position after load.
+			if (PlayerEntity != null)
+			{
+				var playerPosition = PlayerEntity.GetComponentOfType<Position>();
+				if (playerPosition != null)
+				{
+					TestMapPosition = playerPosition;
+				}
+			}
+
+			// Statically loaded chunks need a back-reference to the game instance.
+			if (WorldTemplateEntity != null && CurrentGame != null)
+			{
+				var chunks = WorldTemplateEntity.GetComponentOfType<WorldTemplate>()?.WorldMap?.Chunks;
+				if (chunks != null)
+				{
+					chunks.WorldSettings = CurrentGame;
+				}
+			}
+
+			var commanderEntity = GetEntityByComponentClass<Commander>();
+			if (commanderEntity != null)
+			{
+				Commander = commanderEntity.GetComponentOfType<Commander>();
+			}
+
+			// Keyboard state is runtime-only and never persisted; recreate the input entity.
+			InputEntity = new Entity();
+			InputEntity.AddComponent(new InputComponent());
 		}
 
 		public GameContext CurrentContext { get; private set; }
@@ -271,7 +323,7 @@ namespace NamelessRogue.shell
 
             IsInitialized = true;
 
-           // SaveManager.BuildAndSaveAlphaWorld(this);
+            SaveManager.BuildAndSaveAlphaWorld(this);
 
 
         }
@@ -535,7 +587,15 @@ namespace NamelessRogue.shell
 				ContextFactory.ReleaseAllContexts(this);
 				ContextFactory.InitAllContexts(this);
 
-				SaveManager.LoadGame(SaveManager.CurrentDefaultSavePath + "\\test");
+				var loadedGame = SaveManager.LoadGame(SaveManager.CurrentDefaultSavePath + "\\test");
+				if (loadedGame != null)
+				{
+					CurrentGame = loadedGame;
+				}
+
+				// Deserialization re-registers entities in EntityInfrastructureManager,
+				// but the shell still holds pre-load references; rebind them now.
+				RestoreEntityReferences();
 
 				ContextToSwitch = ContextFactory.GetIngameContext(this);
 				skipNextFrame = true;
