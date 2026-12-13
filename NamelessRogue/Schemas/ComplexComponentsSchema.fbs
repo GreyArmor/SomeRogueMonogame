@@ -302,6 +302,23 @@ table MapBuildingTable (fs_serializer) {
 	CharColorAlpha: float;
 }
 
+table WaypointsTable {
+	Points: [Vector2];
+}
+
+table TileForPaintingTable {
+	X: int;
+	Y: int;
+	IsWater: bool = false;
+	IsNull: bool = false;
+	WaterBorderLines: [WaypointsTable];
+	Roads: [WaypointsTable];
+}
+
+table TerrainFeatureRowTable {
+	Cells: [TileForPaintingTable];
+}
+
 table WorldTileTable (fs_serializer) {
 	Terrain: TerrainTypes = Nothingness;
 	Biome: Biomes = None;
@@ -330,4 +347,7 @@ table WorldTemplateTable (fs_serializer) {
 	CitySizeY: float;
 	Resolution: int;
 	WorldTiles: [WorldTileTable];
+	RiverBorderLines: [WaypointsTable];
+	Roads: [WaypointsTable];
+	TerrainFeatures: [TerrainFeatureRowTable];
 }

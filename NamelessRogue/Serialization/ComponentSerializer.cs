@@ -110,9 +110,9 @@ public static class ComponentSerializer
                 : Array.Empty<byte>();
 
             var deserializedComponent = ComponentMapper.DeserializeComponent(componentData, type, context);
-            if (deserializedComponent != null)
+            if (deserializedComponent is IComponent component)
             {
-                entity.AddComponent(deserializedComponent);
+                entity.AddComponent(component);
             }
         }
 
@@ -234,9 +234,9 @@ public static class ComponentSerializer
                         if (type != null)
                         {
                             var deserializedComponent = ComponentMapper.DeserializeComponent(componentData, type, context);
-                            if (deserializedComponent != null)
+                            if (deserializedComponent is IComponent component)
                             {
-                                entity.AddComponent(deserializedComponent);
+                                entity.AddComponent(component);
                             }
                         }
                     }

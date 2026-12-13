@@ -70,7 +70,7 @@ public static class SerializationExtensions
     /// <summary>
     /// Copies property values from a source component to a target component.
     /// </summary>
-    private static void CopyComponentState(Component source, IComponent target)
+    private static void CopyComponentState(object source, IComponent target)
     {
         var sourceType = source.GetType();
         var targetType = target.GetType();

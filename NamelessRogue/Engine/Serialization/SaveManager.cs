@@ -1,9 +1,11 @@
 ﻿using Microsoft.Xna.Framework;
 using NamelessRogue.Engine.Generation;
+using NamelessRogue.Engine.Generation.World;
 using NamelessRogue.Engine.Generation.World.BoardPieces;
 using NamelessRogue.Engine.Infrastructure;
 using NamelessRogue.Serialization;
 using NamelessRogue.Serialization.Schemas;
+using NamelessRogue.shell;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -214,40 +216,29 @@ namespace NamelessRogue.Engine.Serialization
 			return template as NamelessRogue.Engine.Generation.World.WorldTemplate;
 		}
 
-		public static void BuildAndSaveAlphaWorld()
+		public static void BuildAndSaveAlphaWorld(NamelessGame game)
 		{
 			const string worldFolder = "Worlds";
 			const string worldFileName = "Alpha World.nrwf";
 			const int mapSize = 30;
+            
+            
+            
+            var worldTemplate = new NamelessRogue.Engine.Generation.World.WorldTemplate(0)
+            {
+            	Name = "Alpha World"
+            };
+            worldTemplate.WorldMap = new NamelessRogue.Engine.Generation.World.WorldMap(mapSize);
+            
+            
+            
+            worldTemplate.WorldMap = new NamelessRogue.Engine.Generation.World.WorldMap(
+            	Math.Max(mapSize, worldTemplate.WorldMap?.Resolution ?? 0));
 
-			// Load an existing template if present; legacy pre-FlatSharp-7 files
-			// (and corrupt data) fall back to a fresh template.
-			NamelessRogue.Engine.Generation.World.WorldTemplate worldTemplate = null;
-			try
-			{
-				worldTemplate = LoadWorldTemplate(worldFolder, worldFileName);
-			}
-			catch (InvalidDataException)
-			{
-				worldTemplate = null;
-			}
+            WorldBoardGenerator.PopulateWithInitialData(worldTemplate.WorldMap, game);
 
-			if (worldTemplate == null)
-			{
-				worldTemplate = new NamelessRogue.Engine.Generation.World.WorldTemplate(0)
-				{
-					Name = "Alpha World"
-				};
-				worldTemplate.WorldMap = new NamelessRogue.Engine.Generation.World.WorldMap(mapSize);
-			}
-
-			if (worldTemplate.WorldMap?.WorldTiles == null)
-			{
-				worldTemplate.WorldMap = new NamelessRogue.Engine.Generation.World.WorldMap(
-					Math.Max(mapSize, worldTemplate.WorldMap?.Resolution ?? 0));
-			}
-
-			var tileset = new TiledTileset("Content\\Buildings\\worldMapTileset.tsx");
+            worldTemplate.WorldSize = new System.Numerics.Vector2(mapSize, mapSize);
+            var tileset = new TiledTileset("Content\\Buildings\\worldMapTileset.tsx");
 			var map = new TiledMap("Content\\WorldMaps\\AlphaWorldMap.tmx");
 
 			var mainLayer = map.Layers.First(l => l.Name == "main");
@@ -263,13 +254,11 @@ namespace NamelessRogue.Engine.Serialization
 						var tileObjectType = tile.Properties[0].Value;
 
 						var worldTile = worldTemplate.WorldMap.WorldTiles[loopX, loopY];
-						if (worldTile == null)
-						{
-							worldTile = new NamelessRogue.Engine.Generation.World.WorldTile(new Point(loopX, loopY));
-							worldTemplate.WorldMap.WorldTiles[loopX, loopY] = worldTile;
-						}
+			
+						worldTile = new NamelessRogue.Engine.Generation.World.WorldTile(new Point(loopX, loopY));
+						worldTemplate.WorldMap.WorldTiles[loopX, loopY] = worldTile;
 
-						var buildingList = new List<MapBuilding>();
+                        var buildingList = new List<MapBuilding>();
 						buildingList.Add(new MapBuilding() { Name = tileObjectType });
 						worldTile.Buildings = buildingList.ToArray();
 					}

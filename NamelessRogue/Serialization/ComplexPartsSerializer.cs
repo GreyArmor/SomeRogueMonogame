@@ -216,6 +216,34 @@ public static class ComplexPartsSerializer
 	}
 
 	// ========================================================================
+	// ChunkData Serialization
+	// ========================================================================
+
+	public static byte[] SerializeChunkData(NamelessRogue.Engine.Components.ChunksAndTiles.ChunkData component, SerializationContext context)
+	{
+		var table = new ChunkDataTable
+		{
+			IdLow = GuidToUlongLow(component.GetId()),
+			IdHigh = GuidToUlongHigh(component.GetId()),
+			WorldMapResolution = component.ChunkResolution
+		};
+
+		if (component.Chunks != null)
+		{
+			foreach (var key in component.Chunks.Keys)
+			{
+				table.ChunkCoordinates.Add(key.X);
+				table.ChunkCoordinates.Add(key.Y);
+			}
+		}
+
+		var maxSize = ChunkDataTable.Serializer.GetMaxSize(table);
+		var buffer = new byte[maxSize];
+		var bytesWritten = ChunkDataTable.Serializer.Write(buffer, table);
+		return buffer.Take(bytesWritten).ToArray();
+	}
+
+	// ========================================================================
 	// Chunk3dGeometryHolder Deserialization
 	// ========================================================================
 
@@ -317,22 +345,12 @@ public static class ComplexPartsSerializer
 	{
 		if (data == null || data.Length == 0) return null;
 		var table = ProjectileComponentTable.Serializer.Parse(data);
-		var proj = (ProjectileComponent)Activator.CreateInstance(componentType);
-
-		var fromProp = componentType.GetProperty("From", BindingFlags.Public | BindingFlags.Instance);
-		fromProp?.SetValue(proj, new Engine.Utility.Vector3Int(table.FromX, table.FromY, table.FromZ));
-
-		var toProp = componentType.GetProperty("To", BindingFlags.Public | BindingFlags.Instance);
-		toProp?.SetValue(proj, new Engine.Utility.Vector3Int(table.ToX, table.ToY, table.ToZ));
-
-		var speedProp = componentType.GetProperty("Speed", BindingFlags.Public | BindingFlags.Instance);
-		speedProp?.SetValue(proj, table.Speed);
-
-		var framesProp = componentType.GetProperty("FramesToReachDestination", BindingFlags.Public | BindingFlags.Instance);
-		framesProp?.SetValue(proj, table.FramesToReachDestination);
-
-		var currentFrameProp = componentType.GetProperty("CurrentFrame", BindingFlags.Public | BindingFlags.Instance);
-		currentFrameProp?.SetValue(proj, table.CurrentFrame);
+			var proj = new ProjectileComponent(
+			new Engine.Utility.Vector3Int(table.FromX, table.FromY, table.FromZ),
+			new Engine.Utility.Vector3Int(table.ToX, table.ToY, table.ToZ),
+			table.Speed);
+		proj.FramesToReachDestination = table.FramesToReachDestination;
+		proj.CurrentFrame = table.CurrentFrame;
 
 		return proj;
 	}
@@ -362,22 +380,11 @@ public static class ComplexPartsSerializer
 	{
 		if (data == null || data.Length == 0) return null;
 		var table = AnimatedSpriteObjectTable.Serializer.Parse(data);
-		var sprite = (AnimatedSpriteObject)Activator.CreateInstance(componentType);
-
-		var pathProp = componentType.GetProperty("SpritePath", BindingFlags.Public | BindingFlags.Instance);
-		pathProp?.SetValue(sprite, table.SpritePath);
-
-		var infiniteProp = componentType.GetProperty("InfinteAnimation", BindingFlags.Public | BindingFlags.Instance);
-		infiniteProp?.SetValue(sprite, table.InfiniteAnimation);
-
-		var currentAnimProp = componentType.GetProperty("CurrentAnimation", BindingFlags.Public | BindingFlags.Instance);
-		currentAnimProp?.SetValue(sprite, table.CurrentAnimation);
-
-		var timeLeftProp = componentType.GetProperty("CurrentAnimationTimeLeft", BindingFlags.Public | BindingFlags.Instance);
-		timeLeftProp?.SetValue(sprite, table.CurrentAnimationTimeLeft);
-
-		var idleTypeProp = componentType.GetProperty("IdleAnimationType", BindingFlags.Public | BindingFlags.Instance);
-		idleTypeProp?.SetValue(sprite, (Schemas.AnimationType)table.IdleAnimationType);
+			var sprite = new AnimatedSpriteObject(table.SpritePath ?? string.Empty, table.InfiniteAnimation, (NamelessRogue.Engine.Infrastructure.AnimationType)table.IdleAnimationType);
+		sprite.InfinteAnimation = table.InfiniteAnimation;
+		sprite.CurrentAnimation = table.CurrentAnimation;
+		sprite.CurrentAnimationTimeLeft = table.CurrentAnimationTimeLeft;
+		sprite.IdleAnimationType = (NamelessRogue.Engine.Infrastructure.AnimationType)table.IdleAnimationType;
 
 		return sprite;
 	}
@@ -672,7 +679,7 @@ public static class ComplexPartsSerializer
 	{
 		if (data == null || data.Length == 0) return null;
 		var table = AStarListPathTable.Serializer.Parse(data);
-		var path = (AStarListPath)Activator.CreateInstance(componentType);
+			var path = new AStarListPath(new Microsoft.Xna.Framework.Point(table.FromX, table.FromY), null, null);
 
 		var points = new List<Point>();
 		for (int i = 0; i < table.PointsX.Count; i++)
@@ -812,6 +819,39 @@ public static class ComplexPartsSerializer
 					}
 				}
 			}
+
+			table.RiverBorderLines = WriteWaypoints(worldMap.RiverBorderLines);
+			table.Roads = WriteWaypoints(worldMap.Roads);
+
+			if (worldMap.TerrainFeatures != null)
+			{
+				var rows = new List<TerrainFeatureRowTable>(worldMap.TerrainFeatures.Length);
+				foreach (var row in worldMap.TerrainFeatures)
+				{
+					var cells = new List<TileForPaintingTable>();
+					if (row != null)
+					{
+						foreach (var cell in row)
+						{
+							if (cell == null)
+							{
+								cells.Add(new TileForPaintingTable { IsNull = true });
+								continue;
+							}
+							cells.Add(new TileForPaintingTable
+							{
+								X = cell.X,
+								Y = cell.Y,
+								IsWater = cell.IsWater,
+								WaterBorderLines = WriteWaypoints(cell.WaterBorderLines),
+								Roads = WriteWaypoints(cell.Roads)
+							});
+						}
+					}
+					rows.Add(new TerrainFeatureRowTable { Cells = cells });
+				}
+				table.TerrainFeatures = rows;
+			}
 		}
 
 		var maxSize = WorldTemplateTable.Serializer.GetMaxSize(table);
@@ -883,10 +923,85 @@ public static class ComplexPartsSerializer
 				}
 			}
 
+			worldMap.RiverBorderLines = ReadWaypoints(table.RiverBorderLines);
+			worldMap.Roads = ReadWaypoints(table.Roads);
+
+			if (table.TerrainFeatures != null)
+			{
+				var rows = new NamelessRogue.Engine.Generation.World.TileForPainting[worldMap.Resolution][];
+				for (int i = 0; i < rows.Length; i++)
+				{
+					var cells = new NamelessRogue.Engine.Generation.World.TileForPainting[worldMap.Resolution];
+					if (i < table.TerrainFeatures.Count && table.TerrainFeatures[i].Cells != null)
+					{
+						var rowCells = table.TerrainFeatures[i].Cells;
+						for (int j = 0; j < cells.Length && j < rowCells.Count; j++)
+						{
+							var cellTable = rowCells[j];
+							if (cellTable.IsNull)
+							{
+								cells[j] = null;
+								continue;
+							}
+							cells[j] = new NamelessRogue.Engine.Generation.World.TileForPainting
+							{
+								X = cellTable.X,
+								Y = cellTable.Y,
+								IsWater = cellTable.IsWater,
+								WaterBorderLines = ReadWaypoints(cellTable.WaterBorderLines),
+								Roads = ReadWaypoints(cellTable.Roads)
+							};
+						}
+					}
+					rows[i] = cells;
+				}
+				worldMap.TerrainFeatures = rows;
+			}
+
 			template.WorldMap = worldMap;
 		}
 
 		return template;
+	}
+
+	private static List<WaypointsTable> WriteWaypoints(List<NamelessRogue.Engine.Generation.World.Waypoints> waypoints)
+	{
+		var result = new List<WaypointsTable>();
+		if (waypoints == null) return result;
+
+		foreach (var waypointsSource in waypoints)
+		{
+			var points = new List<Schemas.Vector2>();
+			if (waypointsSource?.Points != null)
+			{
+				foreach (var point in waypointsSource.Points)
+				{
+					points.Add(new Schemas.Vector2 { X = point.X, Y = point.Y });
+				}
+			}
+			result.Add(new WaypointsTable { Points = points });
+		}
+		return result;
+	}
+
+	private static List<NamelessRogue.Engine.Generation.World.Waypoints> ReadWaypoints(System.Collections.Generic.IList<WaypointsTable> waypointsTables)
+	{
+		var result = new List<NamelessRogue.Engine.Generation.World.Waypoints>();
+		if (waypointsTables == null) return result;
+
+		foreach (var waypointsTable in waypointsTables)
+		{
+			var waypoints = new NamelessRogue.Engine.Generation.World.Waypoints();
+			if (waypointsTable?.Points != null)
+			{
+				foreach (var point in waypointsTable.Points)
+				{
+					waypoints.Points.Add(new Microsoft.Xna.Framework.Vector2(point.X, point.Y));
+				}
+			}
+			result.Add(waypoints);
+		}
+		return result;
 	}
 
 	private static ulong GuidToUlongLow(Guid guid)

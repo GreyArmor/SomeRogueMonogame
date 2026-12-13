@@ -271,6 +271,9 @@ namespace NamelessRogue.shell
 
             IsInitialized = true;
 
+           // SaveManager.BuildAndSaveAlphaWorld(this);
+
+
         }
 
         public void InitializeNewGameInstance(GameInstance gameInstance, WorldTemplate worldTemplate)
