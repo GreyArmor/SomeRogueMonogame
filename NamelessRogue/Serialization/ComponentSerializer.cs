@@ -60,11 +60,7 @@ public static class ComponentSerializer
         serializedEntity.Components = componentRefs;
         serializedEntity.ComponentData = componentDataList;
 
-        // Use FlatSharp 7.9.0 correct API: GetMaxSize + Write(buffer, item) + Parse(buffer)
-        var maxSize = SerializedEntity.Serializer.GetMaxSize(serializedEntity);
-        var buffer = new byte[maxSize];
-        var bytesWritten = SerializedEntity.Serializer.Write(buffer, serializedEntity);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(SerializedEntity.Serializer, serializedEntity);
     }
 
     /// <summary>
@@ -173,11 +169,7 @@ public static class ComponentSerializer
         // FlatSharp 7 vector properties are null until assigned; assign whole list.
         serializedGame.Entities = serializedEntities;
 
-        // Use FlatSharp 7.9.0 correct API: GetMaxSize + Write(buffer, item)
-        var maxSize = SerializedGame.Serializer.GetMaxSize(serializedGame);
-        var buffer = new byte[maxSize];
-        var bytesWritten = SerializedGame.Serializer.Write(buffer, serializedGame);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(SerializedGame.Serializer, serializedGame);
     }
 
     /// <summary>

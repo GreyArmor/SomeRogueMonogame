@@ -29,6 +29,11 @@ namespace NamelessRogue.Serialization;
 /// </summary>
 public static class ComplexPartsSerializer
 {
+	// Writes a table to a byte[] buffer, growing the buffer if FlatSharp reports it too
+	// small (GetMaxSize can under-report by a few bytes due to vector alignment padding).
+	private static byte[] WriteBuffered<T>(ISerializer<T> serializer, T table) where T : class
+		=> BufferedWriter.Write(serializer, table);
+
 	// ========================================================================
 	// Tile Serialization
 	// ========================================================================
@@ -44,10 +49,7 @@ public static class ComplexPartsSerializer
 			TilesetPosition = component.TilesetPosition
 		};
 
-		var maxSize = TileTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = TileTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(TileTable.Serializer, table);
 	}
 
 	public static Tile DeserializeTile(byte[] data, Type componentType, SerializationContext context)
@@ -110,10 +112,7 @@ public static class ComplexPartsSerializer
 			table.TileData = tileData;
 		}
 
-		var maxSize = ChunkTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = ChunkTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(ChunkTable.Serializer, table);
 	}
 
 	public static Chunk DeserializeChunk(byte[] data, Type componentType, SerializationContext context)
@@ -241,10 +240,7 @@ public static class ComplexPartsSerializer
 			table.ChunkCoordinates = chunkCoordinates;
 		}
 
-		var maxSize = ChunkDataTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = ChunkDataTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(ChunkDataTable.Serializer, table);
 	}
 
 	// ========================================================================
@@ -311,10 +307,7 @@ public static class ComplexPartsSerializer
 				table.NextCoordinateY = node.Next.Coordinate.Y;
 			}
 
-			var maxSize = FlowNodeTable.Serializer.GetMaxSize(table);
-			var buffer = new byte[maxSize];
-			var bytesWritten = FlowNodeTable.Serializer.Write(buffer, table);
-			result.Add(buffer.Take(bytesWritten).ToArray());
+			result.Add(WriteBuffered(FlowNodeTable.Serializer, table));
 		}
 
 		return result.Count > 0 ? result[0] : Array.Empty<byte>();
@@ -339,10 +332,7 @@ public static class ComplexPartsSerializer
 			CurrentFrame = component.CurrentFrame
 		};
 
-		var maxSize = ProjectileComponentTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = ProjectileComponentTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(ProjectileComponentTable.Serializer, table);
 	}
 
 	public static Component DeserializeProjectileComponent(byte[] data, Type componentType, SerializationContext context)
@@ -374,10 +364,7 @@ public static class ComplexPartsSerializer
 			IdleAnimationType = (Schemas.AnimationType)component.IdleAnimationType
 		};
 
-		var maxSize = AnimatedSpriteObjectTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = AnimatedSpriteObjectTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(AnimatedSpriteObjectTable.Serializer, table);
 	}
 
 	public static Component DeserializeAnimatedSpriteObject(byte[] data, Type componentType, SerializationContext context)
@@ -416,10 +403,7 @@ public static class ComplexPartsSerializer
 			MoveSpeed = component.MoveSpeed
 		};
 
-		var maxSize = Camera3DTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = Camera3DTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(Camera3DTable.Serializer, table);
 	}
 
 	public static Component DeserializeCamera3D(byte[] data, Type componentType, SerializationContext context)
@@ -492,10 +476,7 @@ public static class ComplexPartsSerializer
 			table.BoundsMaxZ = component.Bounds.Max.Z;
 		}
 
-		var maxSize = Geometry3DTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = Geometry3DTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(Geometry3DTable.Serializer, table);
 	}
 
 	public static Component DeserializeGeometry3D(byte[] data, Type componentType, SerializationContext context)
@@ -555,10 +536,7 @@ public static class ComplexPartsSerializer
 		table.ChunkGeometriesKeysY = keysY;
 		table.TerrainGeometryIds = terrainGeometryIds;
 
-		var maxSize = Chunk3dGeometryHolderTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = Chunk3dGeometryHolderTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(Chunk3dGeometryHolderTable.Serializer, table);
 	}
 
 	// ========================================================================
@@ -582,10 +560,7 @@ public static class ComplexPartsSerializer
 			table.NextCoordinateY = component.Next.Coordinate.Y;
 		}
 
-		var maxSize = FlowNodeTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = FlowNodeTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(FlowNodeTable.Serializer, table);
 	}
 
 	// ========================================================================
@@ -604,10 +579,7 @@ public static class ComplexPartsSerializer
 			CurrentState = (Schemas.PedestrianAiState)component.CurrentState
 		};
 
-		var maxSize = FlowMoveComponentTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = FlowMoveComponentTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(FlowMoveComponentTable.Serializer, table);
 	}
 
 	public static Component DeserializeFlowMoveComponent(byte[] data, Type componentType, SerializationContext context)
@@ -653,10 +625,7 @@ public static class ComplexPartsSerializer
 			table.ShortPathFinalY = component.ShortPath.FinalPoint.Y;
 		}
 
-		var maxSize = FlowPathTupleTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = FlowPathTupleTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(FlowPathTupleTable.Serializer, table);
 	}
 
 	// ========================================================================
@@ -687,10 +656,7 @@ public static class ComplexPartsSerializer
 			table.PointsY = pointsY;
 		}
 
-		var maxSize = AStarListPathTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = AStarListPathTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(AStarListPathTable.Serializer, table);
 	}
 
 	public static AStarListPath DeserializeAStarListPath(byte[] data, Type componentType, SerializationContext context)
@@ -739,10 +705,7 @@ public static class ComplexPartsSerializer
 				.ToList();
 		}
 
-		var maxSize = GameInstanceTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = GameInstanceTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(GameInstanceTable.Serializer, table);
 	}
 
 	public static Component DeserializeGameInstance(byte[] data, Type componentType, SerializationContext context)
@@ -955,10 +918,7 @@ public static class ComplexPartsSerializer
 			}
 			table.Chunks = chunkTables;
 		}
-		var maxSize = WorldTemplateTable.Serializer.GetMaxSize(table);
-		var buffer = new byte[maxSize];
-		var bytesWritten = WorldTemplateTable.Serializer.Write(buffer, table);
-		return buffer.Take(bytesWritten).ToArray();
+		return WriteBuffered(WorldTemplateTable.Serializer, table);
 	}
 
 	public static NamelessRogue.Engine.Generation.World.WorldTemplate DeserializeWorldTemplate(byte[] data, Type componentType, SerializationContext context)
@@ -1002,13 +962,14 @@ public static class ComplexPartsSerializer
 
 					int tileIndex = 0;
 					int guidIndex = 0;
+					int tileCount = chunkTable.TileData?.Count ?? 0;
 					for (int x = 0; x < chunkTable.ChunkSize; x++)
 					{
 						for (int y = 0; y < chunkTable.ChunkSize; y++)
 						{
 							for (int z = 0; z < chunkTable.ChunkHeight; z++)
 							{
-								if (tileIndex >= chunkTable.TileData.Count)
+								if (tileIndex >= tileCount)
 								{
 									chunkTiles[x][y][z] = new Tile(Engine.Infrastructure.TerrainTypes.Nothingness, Engine.Generation.World.Biomes.None);
 									continue;
@@ -1027,7 +988,7 @@ public static class ComplexPartsSerializer
 									int entityCount = chunkTable.TileEntityCounts[tileIndex];
 									for (int e = 0; e < entityCount; e++)
 									{
-										if (guidIndex >= chunkTable.TileEntityGuidLow.Count || guidIndex >= chunkTable.TileEntityGuidHigh.Count) break;
+										if (guidIndex >= (chunkTable.TileEntityGuidLow?.Count ?? 0) || guidIndex >= (chunkTable.TileEntityGuidHigh?.Count ?? 0)) break;
 										var entityGuid = UlongsToGuid(chunkTable.TileEntityGuidLow[guidIndex], chunkTable.TileEntityGuidHigh[guidIndex]);
 										guidIndex++;
 										var entity = EntityInfrastructureManager.GetEntity(entityGuid);

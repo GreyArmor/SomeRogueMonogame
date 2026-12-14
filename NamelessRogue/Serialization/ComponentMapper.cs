@@ -137,20 +137,12 @@ public static class ComponentMapper
         if (field != null) field.SetValue(instance, value);
     }
 
-    private static int GetMaxSize(Type tableType, object instance)
+    private static byte[] WriteTableViaReflection(Type tableType, object instance)
     {
         var serializerProp = tableType.GetProperty("Serializer", BindingFlags.Public | BindingFlags.Static);
         if (serializerProp?.GetValue(null) is FlatSharp.ISerializer serializer)
-            return serializer.GetMaxSize(instance);
-        return 0;
-    }
-
-    private static int WriteToBuffer(Type tableType, byte[] buffer, object instance)
-    {
-        var serializerProp = tableType.GetProperty("Serializer", BindingFlags.Public | BindingFlags.Static);
-        if (serializerProp?.GetValue(null) is FlatSharp.ISerializer serializer)
-            return serializer.Write(buffer, instance);
-        return 0;
+            return BufferedWriter.Write(serializer, instance);
+        return Array.Empty<byte>();
     }
 
     private static object ParseTable(Type tableType, byte[] data)
@@ -250,11 +242,7 @@ public static class ComponentMapper
             SetTableField(tableType, instance, prop.Name, value, context);
         }
 
-        var maxSize = GetMaxSize(tableType, instance);
-        if (maxSize <= 0) return Array.Empty<byte>();
-        var buffer = new byte[maxSize];
-        var bytesWritten = WriteToBuffer(tableType, buffer, instance);
-        return bytesWritten > 0 ? buffer.Take(bytesWritten).ToArray() : Array.Empty<byte>();
+        return WriteTableViaReflection(tableType, instance);
     }
 
     public static object DeserializeComponent(byte[] data, Type componentType, SerializationContext context)
@@ -332,30 +320,21 @@ public static class ComponentMapper
         table.ResistancesList = component.Resistances.Select(rs => new Schemas.ResistanceStat { DamageType = (Schemas.DamageType)rs.DamageType, Value = new Schemas.SimpleStat { Value = rs.Value.Value, MinValue = rs.Value.MinValue, MaxValue = rs.Value.MaxValue } }).ToList();
         table.ArmorList = component.Armor.Select(as2 => new Schemas.ArmorStats { DamageType = (Schemas.DamageType)as2.DamageType, Value = new Schemas.SimpleStat { Value = as2.Value.Value, MinValue = as2.Value.MinValue, MaxValue = as2.Value.MaxValue } }).ToList();
 
-        var maxSize = Schemas.CharacterStatsCollection.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.CharacterStatsCollection.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.CharacterStatsCollection.Serializer, table);
     }
 
     private static byte[] SerializeAssociatedBuffs(AssociatedBuffs component, object instance)
     {
         var table = (Schemas.AssociatedBuffsCollection)instance;
         table.BuffIds = component.BuffIds?.ToList() ?? new List<string>();
-        var maxSize = Schemas.AssociatedBuffsCollection.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.AssociatedBuffsCollection.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.AssociatedBuffsCollection.Serializer, table);
     }
 
     private static byte[] SerializeItemsHolder(ItemsHolder component, object instance, SerializationContext context)
     {
         var table = (Schemas.ItemsHolderCollection)instance;
         table.ItemRefs = component.Items.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
-        var maxSize = Schemas.ItemsHolderCollection.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.ItemsHolderCollection.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.ItemsHolderCollection.Serializer, table);
     }
 
     private static byte[] SerializeEquipmentSlots(EquipmentSlots component, object instance, SerializationContext context)
@@ -375,20 +354,14 @@ public static class ComponentMapper
         }
         table.Slots = slots;
         table.HolderRef = new Schemas.EntityRef { EntityIndex = 0, ComponentTypeHash = 0 };
-        var maxSize = Schemas.EquipmentSlotsCollection.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.EquipmentSlotsCollection.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.EquipmentSlotsCollection.Serializer, table);
     }
 
     private static byte[] SerializeEquipment(Equipment component, object instance)
     {
         var table = (Schemas.EquipmentCollection)instance;
         table.PossibleSlots = component.PossibleSlots?.Select(slot => (Schemas.Slot)slot).ToList() ?? new List<Schemas.Slot>();
-        var maxSize = Schemas.EquipmentCollection.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.EquipmentCollection.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.EquipmentCollection.Serializer, table);
     }
 
     private static byte[] SerializeQuestHolder(QuestHolder component, object instance, SerializationContext context)
@@ -396,10 +369,7 @@ public static class ComponentMapper
         var table = (Schemas.QuestHolderCollection)instance;
         if (component.Quests == null)
         {
-            var questHolderMaxSize = Schemas.QuestHolderCollection.Serializer.GetMaxSize(table);
-            var questHolderBuffer = new byte[questHolderMaxSize];
-            var questHolderBytesWritten = Schemas.QuestHolderCollection.Serializer.Write(questHolderBuffer, table);
-            return questHolderBuffer.Take(questHolderBytesWritten).ToArray();
+            return BufferedWriter.Write(Schemas.QuestHolderCollection.Serializer, table);
         }
         var quests = new List<Schemas.Quest>();
         foreach (var quest in component.Quests)
@@ -411,10 +381,7 @@ public static class ComponentMapper
             quests.Add(q);
         }
         table.Quests = quests;
-        var maxSize = Schemas.QuestHolderCollection.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.QuestHolderCollection.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.QuestHolderCollection.Serializer, table);
     }
 
     private static Schemas.QuestNode SerializeQuestNode(Engine.Components.Interaction.QuestNode node, SerializationContext context)
@@ -435,10 +402,7 @@ public static class ComponentMapper
         table.EntitiesInGroup = component.EntitiesInGroup.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
         if (component.FlagbearerId != null)
             table.FlagbearerId = new Schemas.EntityRef { EntityIndex = (ulong)component.FlagbearerId.Index, ComponentTypeHash = 0 };
-        var maxSize = Schemas.GroupCollection.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.GroupCollection.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.GroupCollection.Serializer, table);
     }
 
     private static byte[] SerializeGroupTag(GroupTag component, object instance)
@@ -448,10 +412,7 @@ public static class ComponentMapper
         table.IsInFormation = component.IsInFormation;
         table.FormationPositionDisplacementX = component.FormationPositionDisplacement.X;
         table.FormationPositionDisplacementY = component.FormationPositionDisplacement.Y;
-        var maxSize = Schemas.GroupTagCollection.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.GroupTagCollection.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.GroupTagCollection.Serializer, table);
     }
 
     private static byte[] SerializeModifiersCollection(ModifiersCollection component, object instance, SerializationContext context)
@@ -460,29 +421,20 @@ public static class ComponentMapper
         if (component.Accumulator != null)
             table.AccumulatorRef = new Schemas.EntityRef { EntityIndex = (ulong)component.Accumulator.Index, ComponentTypeHash = 0 };
         table.ModifierEntities = component.ModifierEntities.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
-        var maxSize = Schemas.ModifiersCollectionTable.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.ModifiersCollectionTable.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.ModifiersCollectionTable.Serializer, table);
     }
 
     private static byte[] SerializeTimedModifier(TimedModifier component, object instance)
     {
         var table = (Schemas.TimedModifierTable)instance;
         table.TurnsToLast = component.TurnsToLast;
-        var maxSize = Schemas.TimedModifierTable.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.TimedModifierTable.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.TimedModifierTable.Serializer, table);
     }
 
     private static byte[] SerializeModifierComponent(ModifierComponent component, object instance)
     {
         var table = (Schemas.ModifierComponentTable)instance;
-        var maxSize = Schemas.ModifierComponentTable.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.ModifierComponentTable.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.ModifierComponentTable.Serializer, table);
     }
 
     private static byte[] SerializeBuilding(Building component, object instance, SerializationContext context)
@@ -490,20 +442,14 @@ public static class ComponentMapper
         var table = (Schemas.BuildingCollection)instance;
         var parts = component.getBuildingParts();
         table.BuildingParts = parts.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
-        var maxSize = Schemas.BuildingCollection.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.BuildingCollection.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.BuildingCollection.Serializer, table);
     }
 
     private static byte[] SerializeDroppedItemsComponent(DroppedItemsComponent component, object instance)
     {
         var table = (Schemas.DroppedItemsComponentTable)instance;
         table.DroppedItems = component.DroppedItems.Select(di => new Schemas.DroppedItem { ItemId = di.ItemId ?? string.Empty, Probability = di.Probability }).ToList();
-        var maxSize = Schemas.DroppedItemsComponentTable.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.DroppedItemsComponentTable.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.DroppedItemsComponentTable.Serializer, table);
     }
 
     private static byte[] SerializeCharacter(Character component, object instance)
@@ -515,10 +461,7 @@ public static class ComponentMapper
             table.FactionRelationsKeys = component.FactionRelations.Keys.ToList();
             table.FactionRelationsValues = component.FactionRelations.Values.ToList();
         }
-        var maxSize = Schemas.CharacterCollection.Serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = Schemas.CharacterCollection.Serializer.Write(buffer, table);
-        return buffer.Take(bytesWritten).ToArray();
+        return BufferedWriter.Write(Schemas.CharacterCollection.Serializer, table);
     }
     private static void MapCharacterStats(object table, Component component, SerializationContext context)
     {
@@ -682,12 +625,7 @@ public static class ComponentMapper
     }
 
     private static byte[] WriteTable<T>(FlatSharp.ISerializer<T> serializer, T table) where T : class
-    {
-        var maxSize = serializer.GetMaxSize(table);
-        var buffer = new byte[maxSize];
-        var bytesWritten = serializer.Write(buffer, table);
-        return bytesWritten > 0 ? buffer.Take(bytesWritten).ToArray() : Array.Empty<byte>();
-    }
+        => BufferedWriter.Write(serializer, table);
 
     private static byte[] SerializePosition(Position component)
     {
@@ -710,11 +648,7 @@ public static class ComponentMapper
     private static byte[] SerializeStreetlightsStatusKeeper(StreetlightsStatusKeeper component)
     {
         var table = new Schemas.StreetlightsStatusKeeper { VerticalMovementAllowed = component.VerticalMovementAllowed };
-        var maxSize = GetMaxSize(table.GetType(), table);
-        if (maxSize <= 0) return Array.Empty<byte>();
-        var buffer = new byte[maxSize];
-        var bytesWritten = WriteToBuffer(table.GetType(), buffer, table);
-        return bytesWritten > 0 ? buffer.Take(bytesWritten).ToArray() : Array.Empty<byte>();
+        return WriteTable(Schemas.StreetlightsStatusKeeper.Serializer, table);
     }
 
     private static void MapStreetlightsStatusKeeper(object table, Component component)

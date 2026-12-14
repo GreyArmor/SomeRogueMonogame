@@ -16,8 +16,10 @@ internal static class BufferedWriter
     public static byte[] Write<T>(ISerializer<T> serializer, T table) where T : class
     {
         var maxSize = serializer.GetMaxSize(table);
-        // Clamp to reasonable bounds to avoid integer overflow or negative values
-        int initialCapacity = Math.Max(1024, Math.Min(maxSize, int.MaxValue / 2));
+        // Add significant overhead (20%) to handle alignment padding and GetMaxSize under-reporting
+        // For large tables, alignment padding can add significant overhead
+        int bufferWithOverhead = (int)Math.Min((long)maxSize + (maxSize / 5) + 65536, int.MaxValue / 2);
+        int initialCapacity = Math.Max(1024, bufferWithOverhead);
         var writer = new GrowingBuffer(initialCapacity);
         serializer.Write(writer, table);
         return writer.ToArray();
@@ -26,8 +28,9 @@ internal static class BufferedWriter
     public static byte[] Write(FlatSharp.ISerializer serializer, object table)
     {
         var maxSize = serializer.GetMaxSize(table);
-        // Clamp to reasonable bounds to avoid integer overflow or negative values
-        int initialCapacity = Math.Max(1024, Math.Min(maxSize, int.MaxValue / 2));
+        // Add significant overhead (20%) to handle alignment padding and GetMaxSize under-reporting
+        int bufferWithOverhead = (int)Math.Min((long)maxSize + (maxSize / 5) + 65536, int.MaxValue / 2);
+        int initialCapacity = Math.Max(1024, bufferWithOverhead);
         var writer = new GrowingBuffer(initialCapacity);
         serializer.Write(writer, table);
         return writer.ToArray();
@@ -56,11 +59,12 @@ internal static class BufferedWriter
 
         private void Ensure(int sizeHint)
         {
-            // Ensure we have at least max(sizeHint, 1024) bytes available.
-            // FlatSharp's WriteString and other methods may write at offsets beyond sizeHint
-            // due to alignment padding, especially with many nested string arrays.
-            // This handles the case where GetMaxSize under-reports due to vector alignment.
-            int minRequired = Math.Max(sizeHint, 1024);
+            // Ensure we always have a substantial amount of buffer space available.
+            // FlatSharp writes at offsets within the span without necessarily calling GetSpan 
+            // between writes, so we need a large buffer to handle multiple writes before the span
+            // position moves. Use the larger of: sizeHint or 128KB to handle alignment padding
+            // and nested structures with many string arrays.
+            int minRequired = Math.Max(sizeHint, 131072); // 128KB minimum
             int requiredCapacity = _length + minRequired;
 
             if (requiredCapacity > _buffer.Length)
