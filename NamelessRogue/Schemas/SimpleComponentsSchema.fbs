@@ -273,6 +273,13 @@ table ConsoleCamera (fs_serializer) {
 	PositionY: int;
 }
 
+// Screen buffer is derived state rebuilt each frame by the rendering system;
+// only the viewport dimensions are persisted.
+table Screen (fs_serializer) {
+	Width: int;
+	Height: int;
+}
+
 table WorldMapCameraComponent (fs_serializer) {
 	ZoomIndex: int;
 	PositionX: float;
@@ -282,6 +289,38 @@ table WorldMapCameraComponent (fs_serializer) {
 
 table StreetlightsStatusKeeper (fs_serializer) {
 	VerticalMovementAllowed: bool;
+}
+
+// ============================================================================
+// AI / Ability / Dialog Components
+// ============================================================================
+
+// Affinity: 0 = Neutral, 1 = Hostile, 2 = Friendly (NamelessRogue.Engine.Components.AI.NonPlayerCharacter.Affinity)
+table AIControlled (fs_serializer) {
+	Affinity: byte;
+}
+
+table OscillatorMovementAI (fs_serializer) {
+	FromX: int;
+	FromY: int;
+	FromZ: int;
+	ToX: int;
+	ToY: int;
+	ToZ: int;
+	MovesToTarget: bool;
+}
+
+table AbilityHolderCollection (fs_serializer) {
+	AbilityRefs: [EntityRef];
+}
+
+table AbilityBinderCollection (fs_serializer) {
+	BindingKeys: [int];
+	BindingRefs: [EntityRef];
+}
+
+table DialogComponent (fs_serializer) {
+	DialogLibraryId: string;
 }
 // ============================================================================
 // Phase 3 - Collection Components (List, Dictionary, Nested)

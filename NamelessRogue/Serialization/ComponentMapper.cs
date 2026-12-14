@@ -49,6 +49,8 @@ using Description = NamelessRogue.Engine.Components.UI.Description;
 using BlocksVision = NamelessRogue.Engine.Components.Physical.BlocksVision;
 using OccupiesTile = NamelessRogue.Engine.Components.Physical.OccupiesTile;
 using StairsComponent = NamelessRogue.Engine.Components.Physical.StairsComponent;
+using WorldMapCameraComponent = NamelessRogue.Engine.Systems.Map.WorldMapCameraComponent;
+using Screen = NamelessRogue.Engine.Components.Rendering.Screen;
 
 namespace NamelessRogue.Serialization;
 
@@ -96,8 +98,16 @@ public static class ComponentMapper
                     Register<Fire, Schemas.Fire>();
                     Register<Door, Schemas.Door>();
                     Register<ConsoleCamera, Schemas.ConsoleCamera>();
+                    Register<WorldMapCameraComponent, Schemas.WorldMapCameraComponent>();
+                    Register<Screen, Schemas.Screen>();
                     Register<UiIconComponent, Schemas.UiIconComponent>();
                     Register<Description, Schemas.Description>();
+
+                    // AI / Ability / Dialog components
+                    Register<NamelessRogue.Engine.Components.AI.NonPlayerCharacter.AIControlled, Schemas.AIControlled>();
+                    Register<NamelessRogue.Engine.Components.Interaction.AbilityHolder, Schemas.AbilityHolderCollection>();
+                    Register<NamelessRogue.Engine.Components.Interaction.AbilityBinder, Schemas.AbilityBinderCollection>();
+                    Register<NamelessRogue.Engine.Components.Interaction.DialogComponent, Schemas.DialogComponent>();
 
                     // Phase 4 - Complex Runtime Components
                     // These are serialized world objects, not ECS components; the Register
@@ -219,6 +229,12 @@ public static class ComponentMapper
         if (component is ConsoleCamera consoleCamera) return SerializeConsoleCamera(consoleCamera);
         if (component is UiIconComponent uiIcon) return SerializeUiIcon(uiIcon);
         if (component is Description description) return SerializeDescription(description);
+        if (component is WorldMapCameraComponent worldMapCamera) return SerializeWorldMapCameraComponent(worldMapCamera);
+        if (component is Screen screen) return SerializeScreen(screen);
+        if (component is NamelessRogue.Engine.Components.AI.NonPlayerCharacter.AIControlled ai) return SerializeAIControlled(ai);
+        if (component is NamelessRogue.Engine.Components.Interaction.AbilityHolder holder) return SerializeAbilityHolder(holder, context);
+        if (component is NamelessRogue.Engine.Components.Interaction.AbilityBinder binder) return SerializeAbilityBinder(binder, context);
+        if (component is NamelessRogue.Engine.Components.Interaction.DialogComponent dialog) return SerializeDialogComponent(dialog);
 
         // Phase 4 dispatch
         if (component is NamelessRogue.Engine.Components.ChunksAndTiles.Tile tile) return ComplexPartsSerializer.SerializeTile(tile, context);
@@ -265,6 +281,47 @@ public static class ComponentMapper
         if (componentType == typeof(NamelessRogue.Engine.Generation.GameInstance)) return ComplexPartsSerializer.DeserializeGameInstance(data, componentType, context);
         var table = ParseTable(tableType, data);
         if (table == null) return null;
+
+        // WorldMapCameraComponent has no parameterless constructor (Position is ctor-only).
+        if (componentType == typeof(WorldMapCameraComponent))
+        {
+            var camera = (Schemas.WorldMapCameraComponent)table;
+            return new WorldMapCameraComponent(new System.Numerics.Vector2(camera.PositionX, camera.PositionY), camera.Zoom)
+            {
+                ZoomIndex = camera.ZoomIndex
+            };
+        }
+
+        // Screen's buffer is derived state rebuilt each frame; restore size via the
+        // (width, height) ctor so ScreenBuffer is allocated (parameterless ctor leaves it null).
+        if (componentType == typeof(Screen))
+        {
+            var screen = (Schemas.Screen)table;
+            return new Screen(screen.Width, screen.Height);
+        }
+
+        // UiIconComponent.IconId is ctor-only (read-only property); build via the constructor.
+        if (componentType == typeof(UiIconComponent))
+        {
+            var icon = (Schemas.UiIconComponent)table;
+            return new UiIconComponent(icon.IconId);
+        }
+
+        // Drawable's CharColor and IsFlying are ctor-only; build via the constructor so they survive load.
+        if (componentType == typeof(Drawable))
+        {
+            var drawable = (Schemas.Drawable)table;
+            return new Drawable(
+                drawable.ObjectID,
+                new Engine.Utility.Color(drawable.CharColorR / 255f, drawable.CharColorG / 255f, drawable.CharColorB / 255f, drawable.CharColorA / 255f),
+                new Engine.Utility.Color(drawable.BackgroundColorR / 255f, drawable.BackgroundColorG / 255f, drawable.BackgroundColorB / 255f, drawable.BackgroundColorA / 255f),
+                drawable.CastsShadow,
+                drawable.IsFlying)
+            {
+                Visible = drawable.Visible
+            };
+        }
+
         var instance = (Component)Activator.CreateInstance(componentType);
 
         if (componentType == typeof(NamelessRogue.Engine.Components.Stats.CharacterStats)) MapCharacterStats(table, instance, context);
@@ -282,7 +339,6 @@ public static class ComponentMapper
         else if (componentType == typeof(DroppedItemsComponent)) MapDroppedItemsComponent(table, instance);
         else if (componentType == typeof(Character)) MapCharacter(table, instance);
         else if (componentType == typeof(Position)) MapPosition(table, instance);
-        else if (componentType == typeof(Drawable)) MapDrawable(table, instance);
         else if (componentType == typeof(Item)) MapItem(table, instance);
         else if (componentType == typeof(Ammo)) MapAmmo(table, instance);
         else if (componentType == typeof(Consumable)) MapConsumable(table, instance);
@@ -293,9 +349,12 @@ public static class ComponentMapper
         else if (componentType == typeof(Fire)) MapFire(table, instance);
         else if (componentType == typeof(Door)) MapDoor(table, instance);
         else if (componentType == typeof(ConsoleCamera)) MapConsoleCamera(table, instance);
-        else if (componentType == typeof(UiIconComponent)) MapUiIcon(table, instance);
         else if (componentType == typeof(Description)) MapDescription(table, instance);
         else if (componentType == typeof(StreetlightsStatusKeeper)) MapStreetlightsStatusKeeper(table, instance);
+        else if (componentType == typeof(NamelessRogue.Engine.Components.AI.NonPlayerCharacter.AIControlled)) MapAIControlled(table, instance);
+        else if (componentType == typeof(NamelessRogue.Engine.Components.Interaction.AbilityHolder)) MapAbilityHolder(table, instance, context);
+        else if (componentType == typeof(NamelessRogue.Engine.Components.Interaction.AbilityBinder)) MapAbilityBinder(table, instance, context);
+        else if (componentType == typeof(NamelessRogue.Engine.Components.Interaction.DialogComponent)) MapDialogComponent(table, instance);
         else MapTableToComponent(table, instance);
 
         return instance;
@@ -608,6 +667,26 @@ public static class ComponentMapper
     // Phase 2 - Simple Components
     // ========================================================================
 
+    /// <summary>
+    /// Returns registered component types that have neither a serialization table nor a
+    /// marker entry — i.e. types that would silently lose their data on save/load. Used as a
+    /// regression guard: it must stay empty.
+    /// </summary>
+    public static IReadOnlyList<Type> GetUncoveredComponentTypes()
+    {
+        EnsureInitialized();
+        var uncovered = new List<Type>();
+        foreach (var type in ComponentTypeRegistry.AllTypes)
+        {
+            var concreteType = ComponentTypeRegistry.GetTypeForEnum(type);
+            if (concreteType == null) continue;
+            if (_componentToTable.ContainsKey(concreteType)) continue;
+            if (IsMarkerComponent(concreteType)) continue;
+            uncovered.Add(concreteType);
+        }
+        return uncovered;
+    }
+
     private static bool IsMarkerComponent(Type componentType)
     {
         return componentType == typeof(Player)
@@ -621,7 +700,19 @@ public static class ComponentMapper
             || componentType == typeof(OccupiesTile)
             || componentType == typeof(StairsComponent)
             || componentType == typeof(Streetlight)
-            || componentType == typeof(WorldBoardPlayer);
+            || componentType == typeof(WorldBoardPlayer)
+            // Transient targeting state (Targets/TabulationIndex/range) is rebuilt when
+            // targeting resumes; only the component's presence must survive a load.
+            || componentType == typeof(TergeterComponent)
+            // Stateless markers: only their presence on the entity matters.
+            || componentType == typeof(NamelessRogue.Engine.Components.Interaction.Interactable)
+            || componentType == typeof(NamelessRogue.Engine.Components.Interaction.AbilityComponent)
+            || componentType == typeof(NamelessRogue.Engine.Components.Environment.Furniture)
+            || componentType == typeof(NamelessRogue.Engine.Components.Environment.PhantomEntity)
+            || componentType == typeof(NamelessRogue.Engine.Components.AI.NonPlayerCharacter.HostileTurretAI)
+            || componentType == typeof(NamelessRogue.Engine.Components.AI.NonPlayerCharacter.FollowPlayerAi)
+            || componentType == typeof(NamelessRogue.Engine.Components.AI.NonPlayerCharacter.FollowShootPlayerAi)
+            || componentType == typeof(NamelessRogue.Engine.Components.AI.NonPlayerCharacter.PedestrianMovementAi);
     }
 
     private static byte[] WriteTable<T>(FlatSharp.ISerializer<T> serializer, T table) where T : class
@@ -643,6 +734,95 @@ public static class ComponentMapper
         var t = (Schemas.Position)table;
         var p = (Position)component;
         p.Point = new Engine.Utility.Vector3Int(t.X, t.Y, t.Z);
+    }
+
+    private static byte[] SerializeScreen(Screen component)
+    {
+        // ScreenBuffer is transient render state; persist dimensions only.
+        return WriteTable(Schemas.Screen.Serializer, new Schemas.Screen
+        {
+            Width = component.Width,
+            Height = component.Height
+        });
+    }
+
+    private static byte[] SerializeWorldMapCameraComponent(WorldMapCameraComponent component)
+    {
+        return WriteTable(Schemas.WorldMapCameraComponent.Serializer, new Schemas.WorldMapCameraComponent
+        {
+            ZoomIndex = component.zoomIndex,
+            PositionX = component.Position.X,
+            PositionY = component.Position.Y,
+            Zoom = component.Zoom
+        });
+    }
+
+    private static byte[] SerializeAIControlled(NamelessRogue.Engine.Components.AI.NonPlayerCharacter.AIControlled component)
+    {
+        return WriteTable(Schemas.AIControlled.Serializer, new Schemas.AIControlled
+        {
+            Affinity = (sbyte)component.Affinity
+        });
+    }
+
+    private static void MapAIControlled(object table, Component component)
+    {
+        var t = (Schemas.AIControlled)table;
+        ((NamelessRogue.Engine.Components.AI.NonPlayerCharacter.AIControlled)component).Affinity =
+            (NamelessRogue.Engine.Components.AI.NonPlayerCharacter.Affinity)t.Affinity;
+    }
+
+    private static byte[] SerializeAbilityHolder(NamelessRogue.Engine.Components.Interaction.AbilityHolder component, SerializationContext context)
+    {
+        var table = new Schemas.AbilityHolderCollection();
+        table.AbilityRefs = component.Abilities.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
+        return BufferedWriter.Write(Schemas.AbilityHolderCollection.Serializer, table);
+    }
+
+    private static void MapAbilityHolder(object table, Component component, SerializationContext context)
+    {
+        var t = (Schemas.AbilityHolderCollection)table;
+        var holder = (NamelessRogue.Engine.Components.Interaction.AbilityHolder)component;
+        holder.Abilities.Clear();
+        foreach (var reference in t.AbilityRefs ?? Enumerable.Empty<Schemas.EntityRef>())
+        {
+            var entity = ResolveEntityReference(reference, context);
+            if (entity != null) holder.Abilities.Add(entity);
+        }
+    }
+
+    private static byte[] SerializeAbilityBinder(NamelessRogue.Engine.Components.Interaction.AbilityBinder component, SerializationContext context)
+    {
+        var table = new Schemas.AbilityBinderCollection();
+        table.BindingKeys = component.AbilityBindings.Keys.ToList();
+        table.BindingRefs = component.AbilityBindings.Values.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
+        return BufferedWriter.Write(Schemas.AbilityBinderCollection.Serializer, table);
+    }
+
+    private static void MapAbilityBinder(object table, Component component, SerializationContext context)
+    {
+        var t = (Schemas.AbilityBinderCollection)table;
+        var binder = (NamelessRogue.Engine.Components.Interaction.AbilityBinder)component;
+        binder.AbilityBindings.Clear();
+        for (int i = 0; i < t.BindingKeys.Count && i < t.BindingRefs.Count; i++)
+        {
+            var entity = ResolveEntityReference(t.BindingRefs[i], context);
+            if (entity != null) binder.AbilityBindings[t.BindingKeys[i]] = entity;
+        }
+    }
+
+    private static byte[] SerializeDialogComponent(NamelessRogue.Engine.Components.Interaction.DialogComponent component)
+    {
+        return WriteTable(Schemas.DialogComponent.Serializer, new Schemas.DialogComponent
+        {
+            DialogLibraryId = component.DialogLibraryId ?? string.Empty
+        });
+    }
+
+    private static void MapDialogComponent(object table, Component component)
+    {
+        ((NamelessRogue.Engine.Components.Interaction.DialogComponent)component).DialogLibraryId =
+            ((Schemas.DialogComponent)table).DialogLibraryId;
     }
 
     private static byte[] SerializeStreetlightsStatusKeeper(StreetlightsStatusKeeper component)
@@ -675,26 +855,6 @@ public static class ComponentMapper
             CastsShadow = component.CastsShadow,
             IsFlying = component.IsFlying
         });
-    }
-
-    private static void MapDrawable(object table, Component component)
-    {
-        var t = (Schemas.Drawable)table;
-        var d = (Drawable)component;
-        d.ObjectID = t.ObjectID;
-        d.Visible = t.Visible;
-        d.CastsShadow = t.CastsShadow;
-        // CharColor and IsFlying are constructor-only; rebuild via Clone-style construction.
-        var rebuilt = new Drawable(
-            t.ObjectID,
-            new Engine.Utility.Color(t.CharColorR / 255f, t.CharColorG / 255f, t.CharColorB / 255f, t.CharColorA / 255f),
-            new Engine.Utility.Color(t.BackgroundColorR / 255f, t.BackgroundColorG / 255f, t.BackgroundColorB / 255f, t.BackgroundColorA / 255f),
-            t.CastsShadow,
-            t.IsFlying)
-        {
-            Visible = t.Visible
-        };
-        CopyState(d, rebuilt);
     }
 
     private static byte[] SerializeItem(Item component)
@@ -901,14 +1061,6 @@ public static class ComponentMapper
         });
     }
 
-    private static void MapUiIcon(object table, Component component)
-    {
-        var t = (Schemas.UiIconComponent)table;
-        // IconId is read-only; rebuild through the constructor and copy state.
-        var rebuilt = new UiIconComponent(t.IconId);
-        CopyState((Component)component, rebuilt);
-    }
-
     private static byte[] SerializeDescription(Description component)
     {
         return WriteTable(Schemas.Description.Serializer, new Schemas.Description
@@ -933,15 +1085,4 @@ public static class ComponentMapper
         return (byte)scaled;
     }
 
-    private static void CopyState(Component target, Component source)
-    {
-        var props = source.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance);
-        foreach (var prop in props)
-        {
-            if (prop.CanWrite && prop.Name != nameof(Component.Id) && prop.Name != nameof(Component.ParentEntityId))
-            {
-                prop.SetValue(target, prop.GetValue(source));
-            }
-        }
-    }
 }

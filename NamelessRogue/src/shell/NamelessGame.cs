@@ -598,7 +598,25 @@ namespace NamelessRogue.shell
 				RestoreEntityReferences();
 
 				ContextToSwitch = ContextFactory.GetIngameContext(this);
-				skipNextFrame = true;
+
+                ChunkManagementSystem chunkManagementSystem = new ChunkManagementSystem();
+                //initialize reality bubble
+                chunkManagementSystem.Update(new GameTime(), this);
+
+                var realChunks = WorldProvider.GetRealityBubbleChunks();
+                foreach (var realityBubbleChunk in realChunks)
+                {
+                    for (int z = 0; z < Constants.ChunkHeight; z++)
+                    {
+                        var tile = realityBubbleChunk.Value.ChunkTiles[0][0][z];
+                        if (tile != null)
+                        {
+                            Commander.EnqueueCommand(new UpdateVisualChunkCommand(new Engine.Utility.Vector3Int(realityBubbleChunk.Key.X, realityBubbleChunk.Key.Y, z)));
+                        }
+                    }
+                }
+
+                skipNextFrame = true;
 			}
 		}
 
