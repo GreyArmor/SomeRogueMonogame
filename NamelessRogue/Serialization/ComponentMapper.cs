@@ -22,6 +22,9 @@ using System.Reflection;
 
 // Aliases to disambiguate runtime component types from generated FlatSharp schema types
 using WorldTemplate = NamelessRogue.Engine.Generation.World.WorldTemplate;
+using WeaponStatsComponent = NamelessRogue.Engine.Components.ItemComponents.WeaponStats;
+using ArmorStatsComponent = NamelessRogue.Engine.Components.Stats.ArmorStats;
+using ResistanceStatComponent = NamelessRogue.Engine.Components.Stats.ResistanceStat;
 using StreetlightsStatusKeeper = NamelessRogue.Engine.Components.Environment.StreetlightsStatusKeeper;
 using Position = NamelessRogue.Engine.Components.Physical.Position;
 using Drawable = NamelessRogue.Engine.Components.Rendering.Drawable;
@@ -89,6 +92,9 @@ public static class ComponentMapper
                     Register<Position, Schemas.Position>();
                     Register<Drawable, Schemas.Drawable>();
                     Register<Item, Schemas.Item>();
+                    Register<WeaponStatsComponent, Schemas.WeaponStats>();
+                    Register<ArmorStatsComponent, Schemas.ArmorStats>();
+                    Register<ResistanceStatComponent, Schemas.ResistanceStat>();
                     Register<Ammo, Schemas.Ammo>();
                     Register<Consumable, Schemas.Consumable>();
                     Register<Buff, Schemas.Buff>();
@@ -173,8 +179,37 @@ public static class ComponentMapper
         }
     }
 
+    /// <summary>
+    /// Builds an entity reference carrying the stable entity id (preferred) and the
+    /// legacy registry index (fallback for older save files).
+    /// </summary>
+    private static Schemas.EntityRef MakeEntityRef(Entity entity)
+    {
+        if (entity == null) return new Schemas.EntityRef();
+        var bytes = entity.Id.ToByteArray();
+        return new Schemas.EntityRef
+        {
+            EntityIndex = (ulong)Math.Max(entity.Index, 0),
+            EntityIdLow = ComponentSerializer.BytesToUlong(bytes, 0),
+            EntityIdHigh = ComponentSerializer.BytesToUlong(bytes, 8),
+            ComponentTypeHash = 0
+        };
+    }
+
     private static Entity ResolveEntityReference(Schemas.EntityRef ref2, SerializationContext context)
     {
+        if (ref2 == null) return null;
+
+        // New saves carry the entity Guid, so resolution is independent of registry
+        // ordering and free-slot reuse. Fall back to the legacy slot index below.
+        if (ref2.EntityIdLow != 0 || ref2.EntityIdHigh != 0)
+        {
+            var id = ComponentSerializer.UlongsToGuid(ref2.EntityIdLow, ref2.EntityIdHigh);
+            var byId = context?.GetEntity(id) ?? EntityInfrastructureManager.GetEntity(id);
+            if (byId != null) return byId;
+        }
+
+        // Legacy fallback: registry slot index. Zero historically means "no entity".
         if (ref2.EntityIndex == 0) return null;
         var index = (int)ref2.EntityIndex;
         if (index < 0 || index >= EntityInfrastructureManager.Entities.Count) return null;
@@ -218,6 +253,9 @@ public static class ComponentMapper
         if (component is Position pos) return SerializePosition(pos);
         if (component is Drawable drawable) return SerializeDrawable(drawable);
         if (component is Item item) return SerializeItem(item);
+        if (component is WeaponStatsComponent weaponStats) return SerializeWeaponStats(weaponStats);
+        if (component is ArmorStatsComponent armorStats) return SerializeArmorStats(armorStats);
+        if (component is ResistanceStatComponent resistanceStat) return SerializeResistanceStat(resistanceStat);
         if (component is Ammo ammo) return SerializeAmmo(ammo);
         if (component is Consumable consumable) return SerializeConsumable(consumable);
         if (component is Buff buff) return SerializeBuff(buff);
@@ -340,6 +378,9 @@ public static class ComponentMapper
         else if (componentType == typeof(Character)) MapCharacter(table, instance);
         else if (componentType == typeof(Position)) MapPosition(table, instance);
         else if (componentType == typeof(Item)) MapItem(table, instance);
+        else if (componentType == typeof(WeaponStatsComponent)) MapWeaponStats(table, instance);
+        else if (componentType == typeof(ArmorStatsComponent)) MapArmorStats(table, instance);
+        else if (componentType == typeof(ResistanceStatComponent)) MapResistanceStat(table, instance);
         else if (componentType == typeof(Ammo)) MapAmmo(table, instance);
         else if (componentType == typeof(Consumable)) MapConsumable(table, instance);
         else if (componentType == typeof(Buff)) MapBuff(table, instance);
@@ -392,7 +433,7 @@ public static class ComponentMapper
     private static byte[] SerializeItemsHolder(ItemsHolder component, object instance, SerializationContext context)
     {
         var table = (Schemas.ItemsHolderCollection)instance;
-        table.ItemRefs = component.Items.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
+        table.ItemRefs = (component.Items ?? new List<Entity>()).Select(MakeEntityRef).ToList();
         return BufferedWriter.Write(Schemas.ItemsHolderCollection.Serializer, table);
     }
 
@@ -407,7 +448,7 @@ public static class ComponentMapper
             {
                 var eqEntity = GetEntityByItemId(tuple.Item2.Equipment.ParentEntityId, context);
                 if (eqEntity != null)
-                    slot.EquipmentEntityRef = new Schemas.EntityRef { EntityIndex = (ulong)eqEntity.Index, ComponentTypeHash = 0 };
+                    slot.EquipmentEntityRef = MakeEntityRef(eqEntity);
             }
             slots.Add(slot);
         }
@@ -447,9 +488,9 @@ public static class ComponentMapper
     {
         var qn = new Schemas.QuestNode { Id = node.Id ?? string.Empty, Name = node.Name ?? string.Empty, DescriptionText = node.Description ?? string.Empty, ProgressCondition = (Schemas.QuestType)node.ProgressCondition };
         if (node.ChildNodes != null) qn.ChildNodes = node.ChildNodes.Select(child => SerializeQuestNode(child, context)).ToList();
-        if (node.Items != null) qn.Items = node.Items.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
-        if (node.NPCs != null) qn.NPCs = node.NPCs.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
-        if (node.Locations != null) qn.Locations = node.Locations.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
+        if (node.Items != null) qn.Items = node.Items.Select(MakeEntityRef).ToList();
+        if (node.NPCs != null) qn.NPCs = node.NPCs.Select(MakeEntityRef).ToList();
+        if (node.Locations != null) qn.Locations = node.Locations.Select(MakeEntityRef).ToList();
         return qn;
     }
 
@@ -458,9 +499,9 @@ public static class ComponentMapper
         var table = (Schemas.GroupCollection)instance;
         table.TextId = component.TextId ?? string.Empty;
         table.FormationMaintained = component.FormationMaintained;
-        table.EntitiesInGroup = component.EntitiesInGroup.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
+        table.EntitiesInGroup = component.EntitiesInGroup.Select(MakeEntityRef).ToList();
         if (component.FlagbearerId != null)
-            table.FlagbearerId = new Schemas.EntityRef { EntityIndex = (ulong)component.FlagbearerId.Index, ComponentTypeHash = 0 };
+            table.FlagbearerId = MakeEntityRef(component.FlagbearerId);
         return BufferedWriter.Write(Schemas.GroupCollection.Serializer, table);
     }
 
@@ -478,8 +519,8 @@ public static class ComponentMapper
     {
         var table = (Schemas.ModifiersCollectionTable)instance;
         if (component.Accumulator != null)
-            table.AccumulatorRef = new Schemas.EntityRef { EntityIndex = (ulong)component.Accumulator.Index, ComponentTypeHash = 0 };
-        table.ModifierEntities = component.ModifierEntities.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
+            table.AccumulatorRef = MakeEntityRef(component.Accumulator);
+        table.ModifierEntities = component.ModifierEntities.Select(MakeEntityRef).ToList();
         return BufferedWriter.Write(Schemas.ModifiersCollectionTable.Serializer, table);
     }
 
@@ -500,7 +541,7 @@ public static class ComponentMapper
     {
         var table = (Schemas.BuildingCollection)instance;
         var parts = component.getBuildingParts();
-        table.BuildingParts = parts.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
+        table.BuildingParts = parts.Select(MakeEntityRef).ToList();
         return BufferedWriter.Write(Schemas.BuildingCollection.Serializer, table);
     }
 
@@ -555,8 +596,15 @@ public static class ComponentMapper
 
     private static void MapItemsHolder(object table, Component component, SerializationContext context)
     {
+        var t = (Schemas.ItemsHolderCollection)table;
         var ih = (ItemsHolder)component;
         ih.Items.Clear();
+        foreach (var itemRef in t.ItemRefs ?? Enumerable.Empty<Schemas.EntityRef>())
+        {
+            var item = ResolveEntityReference(itemRef, context);
+            if (item != null)
+                ih.Items.Add(item);
+        }
     }
 
     private static void MapEquipmentSlots(object table, Component component, SerializationContext context)
@@ -565,7 +613,43 @@ public static class ComponentMapper
         var es = (EquipmentSlots)component;
         es.Slots.Clear();
         foreach (var slot in t.Slots ?? Enumerable.Empty<Schemas.EquipmentSlot>())
-            es.Slots.Add(new Tuple<NamelessRogue.Engine.Components.ItemComponents.Slot, NamelessRogue.Engine.Components.ItemComponents.EquipmentSlot>((NamelessRogue.Engine.Components.ItemComponents.Slot)slot.SlotType, new NamelessRogue.Engine.Components.ItemComponents.EquipmentSlot((NamelessRogue.Engine.Components.ItemComponents.Slot)slot.SlotType)));
+        {
+            var slotType = (NamelessRogue.Engine.Components.ItemComponents.Slot)slot.SlotType;
+            var equipmentSlot = new NamelessRogue.Engine.Components.ItemComponents.EquipmentSlot(slotType);
+            es.Slots.Add(new Tuple<NamelessRogue.Engine.Components.ItemComponents.Slot, NamelessRogue.Engine.Components.ItemComponents.EquipmentSlot>(slotType, equipmentSlot));
+
+            // Equipment is a component on the item entity, which may be serialized after
+            // its owner. Defer resolution until every component has been restored.
+            var equipmentRef = slot.EquipmentEntityRef;
+            if (equipmentRef != null &&
+                (equipmentRef.EntityIdLow != 0 || equipmentRef.EntityIdHigh != 0 || equipmentRef.EntityIndex != 0))
+            {
+                var targetRef = new Schemas.EntityRef
+                {
+                    EntityIndex = equipmentRef.EntityIndex,
+                    EntityIdLow = equipmentRef.EntityIdLow,
+                    EntityIdHigh = equipmentRef.EntityIdHigh
+                };
+                context.DeferLinkFixup(() =>
+                {
+                    var itemEntity = ResolveEntityReference(targetRef, context);
+                    equipmentSlot.Equipment = itemEntity?.GetComponentOfType<Equipment>();
+                });
+            }
+        }
+
+        // The parameterless ctor leaves these runtime links null; rebind them once the
+        // owner entity's ItemsHolder / ModifiersCollection components are in place.
+        context.DeferLinkFixup(() =>
+        {
+            var owner = EntityInfrastructureManager.GetEntity(es.ParentEntityId);
+            if (owner != null)
+            {
+                es.BindRuntimeReferences(
+                    owner.GetComponentOfType<ItemsHolder>(),
+                    owner.GetComponentOfType<ModifiersCollection>());
+            }
+        });
     }
 
     private static void MapEquipment(object table, Component component)
@@ -775,7 +859,7 @@ public static class ComponentMapper
     private static byte[] SerializeAbilityHolder(NamelessRogue.Engine.Components.Interaction.AbilityHolder component, SerializationContext context)
     {
         var table = new Schemas.AbilityHolderCollection();
-        table.AbilityRefs = component.Abilities.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
+        table.AbilityRefs = component.Abilities.Select(MakeEntityRef).ToList();
         return BufferedWriter.Write(Schemas.AbilityHolderCollection.Serializer, table);
     }
 
@@ -795,7 +879,7 @@ public static class ComponentMapper
     {
         var table = new Schemas.AbilityBinderCollection();
         table.BindingKeys = component.AbilityBindings.Keys.ToList();
-        table.BindingRefs = component.AbilityBindings.Values.Select(entity => new Schemas.EntityRef { EntityIndex = (ulong)entity.Index, ComponentTypeHash = 0 }).ToList();
+        table.BindingRefs = component.AbilityBindings.Values.Select(MakeEntityRef).ToList();
         return BufferedWriter.Write(Schemas.AbilityBinderCollection.Serializer, table);
     }
 
@@ -882,6 +966,87 @@ public static class ComponentMapper
         item.Author = t.Author;
         item.Price = t.Price;
         item.Amount = Math.Max(1, t.Amount);
+    }
+
+    private static byte[] SerializeWeaponStats(WeaponStatsComponent component)
+    {
+        return WriteTable(Schemas.WeaponStats.Serializer, new Schemas.WeaponStats
+        {
+            MinimumDamage = component.MinimumDamage,
+            MaximumDamage = component.MaximumDamage,
+            Range = component.Range,
+            AttackType = (Schemas.AttackType)component.AttackType,
+            DamageType = (Schemas.DamageType)component.DamageType,
+            AmmoType = (Schemas.AmmoType)component.AmmoType,
+            AmmoInClip = component.AmmoInClip,
+            CurrentAmmo = component.CurrentAmmo
+        });
+    }
+
+    private static void MapWeaponStats(object table, Component component)
+    {
+        var t = (Schemas.WeaponStats)table;
+        var weapon = (WeaponStatsComponent)component;
+        weapon.MinimumDamage = t.MinimumDamage;
+        weapon.MaximumDamage = t.MaximumDamage;
+        weapon.Range = t.Range;
+        weapon.AttackType = (Engine.Components.ItemComponents.AttackType)t.AttackType;
+        weapon.DamageType = (Engine.Components.Stats.DamageType)t.DamageType;
+        weapon.AmmoType = (Engine.Components.ItemComponents.AmmoType)t.AmmoType;
+        weapon.AmmoInClip = t.AmmoInClip;
+        weapon.CurrentAmmo = t.CurrentAmmo;
+    }
+
+    private static byte[] SerializeArmorStats(ArmorStatsComponent component)
+    {
+        return WriteTable(Schemas.ArmorStats.Serializer, new Schemas.ArmorStats
+        {
+            DamageType = (Schemas.DamageType)component.DamageType,
+            Value = SerializeSimpleStat(component.Value)
+        });
+    }
+
+    private static void MapArmorStats(object table, Component component)
+    {
+        var t = (Schemas.ArmorStats)table;
+        var armor = (ArmorStatsComponent)component;
+        armor.DamageType = (Engine.Components.Stats.DamageType)t.DamageType;
+        armor.Value = MapSimpleStat(t.Value);
+    }
+
+    private static byte[] SerializeResistanceStat(ResistanceStatComponent component)
+    {
+        return WriteTable(Schemas.ResistanceStat.Serializer, new Schemas.ResistanceStat
+        {
+            DamageType = (Schemas.DamageType)component.DamageType,
+            Value = SerializeSimpleStat(component.Value)
+        });
+    }
+
+    private static void MapResistanceStat(object table, Component component)
+    {
+        var t = (Schemas.ResistanceStat)table;
+        var resistance = (ResistanceStatComponent)component;
+        resistance.DamageType = (Engine.Components.Stats.DamageType)t.DamageType;
+        resistance.Value = MapSimpleStat(t.Value);
+    }
+
+    private static Schemas.SimpleStat SerializeSimpleStat(NamelessRogue.Engine.Components.Stats.SimpleStat stat)
+    {
+        if (stat == null) return new Schemas.SimpleStat();
+        return new Schemas.SimpleStat
+        {
+            Value = stat.Value,
+            MinValue = stat.MinValue,
+            MaxValue = stat.MaxValue
+        };
+    }
+
+    private static NamelessRogue.Engine.Components.Stats.SimpleStat MapSimpleStat(Schemas.SimpleStat stat)
+    {
+        return stat == null
+            ? new NamelessRogue.Engine.Components.Stats.SimpleStat(0, 0, 0)
+            : new NamelessRogue.Engine.Components.Stats.SimpleStat(stat.Value, stat.MinValue, stat.MaxValue);
     }
 
     private static byte[] SerializeAmmo(Ammo component)

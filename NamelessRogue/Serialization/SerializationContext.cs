@@ -15,6 +15,7 @@ public class SerializationContext
     private readonly Dictionary<ulong, Type> _hashTypeLookup = new();
     private readonly List<Entity> _deserializedEntities = new();
     private readonly Stack<Entity> _entityReusePool = new();
+    private readonly List<Action> _linkFixups = new();
 
     public SerializationContext()
     {
@@ -61,6 +62,31 @@ public class SerializationContext
     public IReadOnlyList<Entity> GetDeserializedEntities() => _deserializedEntities.AsReadOnly();
 
     /// <summary>
+    /// Registers a callback to run once every entity/component has been deserialized.
+    /// Use this for references that need all components (not just entities) to exist first.
+    /// </summary>
+    public void DeferLinkFixup(Action fixup)
+    {
+        if (fixup != null)
+            _linkFixups.Add(fixup);
+    }
+
+    /// <summary>
+    /// Runs and clears all deferred link fixups.
+    /// </summary>
+    public void RunLinkFixups()
+    {
+        if (_linkFixups.Count == 0)
+            return;
+
+        // Copy first so fixups can safely register additional fixups while we iterate.
+        var pending = _linkFixups.ToArray();
+        _linkFixups.Clear();
+        foreach (var fixup in pending)
+            fixup();
+    }
+
+    /// <summary>
     /// Push an entity onto the reuse pool to avoid GC pressure during repeated serialization.
     /// </summary>
     public void PoolEntity(Entity entity)
@@ -85,6 +111,7 @@ public class SerializationContext
     {
         _entityIndexLookup.Clear();
         _deserializedEntities.Clear();
+        _linkFixups.Clear();
         while (_entityReusePool.Count > 0)
             _entityReusePool.Pop();
     }

@@ -112,6 +112,10 @@ public static class ComponentSerializer
             }
         }
 
+        // Resolve cross-entity references that need every component in place first
+        // (e.g. equipped item components are restored after their owning entity).
+        context.RunLinkFixups();
+
         return entity;
     }
 
@@ -242,13 +246,16 @@ public static class ComponentSerializer
             Turn = serializedGame.Turn
         };
 
+        // All entities and components now exist; resolve deferred cross-entity links.
+        context.RunLinkFixups();
+
         return gameInstance;
     }
 
     /// <summary>
     /// Converts 8 bytes starting at offset to a ulong.
     /// </summary>
-    private static ulong BytesToUlong(byte[] bytes, int offset)
+    internal static ulong BytesToUlong(byte[] bytes, int offset)
     {
         var bytes8 = new byte[8];
         Array.Copy(bytes, offset, bytes8, 0, 8);
@@ -258,7 +265,7 @@ public static class ComponentSerializer
     /// <summary>
     /// Converts two ulongs back to a Guid.
     /// </summary>
-    private static Guid UlongsToGuid(ulong low, ulong high)
+    internal static Guid UlongsToGuid(ulong low, ulong high)
     {
         var bytes = new byte[16];
         var lowBytes = BitConverter.GetBytes(low);

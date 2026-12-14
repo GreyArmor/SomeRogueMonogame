@@ -26,8 +26,8 @@ namespace NamelessRogue.Engine.Components.ItemComponents
     public class EquipmentSlots : Component
     {       
         public List<Tuple<Slot, EquipmentSlot>> Slots { get; set; } = new List<Tuple<Slot, EquipmentSlot>>();
-        public ItemsHolder Holder { get; }
-        public ModifiersCollection ModifiersCollection { get; }
+        public ItemsHolder Holder { get; private set; }
+        public ModifiersCollection ModifiersCollection { get; private set; }
         private NamelessGame Game;
 
         public EquipmentSlots(ItemsHolder holder, Interaction.ModifiersCollection modifiersCollection, NamelessGame game)
@@ -57,6 +57,23 @@ namespace NamelessRogue.Engine.Components.ItemComponents
 		{
 		}
 
+        /// <summary>
+        /// Reconnects the transient runtime links that are not persisted. Called after a
+        /// save is loaded so equip/unequip keeps working on the restored game state.
+        /// </summary>
+        internal void BindRuntimeReferences(ItemsHolder holder, ModifiersCollection modifiersCollection)
+        {
+            Holder = holder;
+            ModifiersCollection = modifiersCollection;
+        }
+
+        private Entity GetEntity(Guid id)
+        {
+            return Game != null
+                ? Game.GetEntity(id)
+                : EntityInfrastructureManager.GetEntity(id);
+        }
+
 		public void Equip(Equipment equipment, Equipment equipmentComponent, List<Slot> equipTo)
         {
             var slots = Slots.Where(x => equipTo.Contains(x.Item1));
@@ -69,7 +86,7 @@ namespace NamelessRogue.Engine.Components.ItemComponents
                 }
 
                 slot.Equipment = equipment;
-                ModifiersCollection.ModifierEntities.Add(Game.GetEntity(equipment.ParentEntityId));
+                ModifiersCollection.ModifierEntities.Add(GetEntity(equipment.ParentEntityId));
             }
 
             Holder.Items.Remove(Holder.Items.FirstOrDefault(x=>x.Id==equipment.ParentEntityId));
@@ -84,8 +101,8 @@ namespace NamelessRogue.Engine.Components.ItemComponents
                 var itemEntity = Holder.Items.FirstOrDefault(x => x.Id == equipment.ParentEntityId);
                 if (itemEntity == null)
                 {
-                    Holder.Items.Add(Game.GetEntity(equipment.ParentEntityId));
-                    ModifiersCollection.ModifierEntities.Remove(Game.GetEntity(equipment.ParentEntityId));
+                    Holder.Items.Add(GetEntity(equipment.ParentEntityId));
+                    ModifiersCollection.ModifierEntities.Remove(GetEntity(equipment.ParentEntityId));
                 }
             }
         }

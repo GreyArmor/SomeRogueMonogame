@@ -8,8 +8,13 @@ namespace NamelessRogue.Serialization.Schemas;
 // ============================================================================
 
 table EntityRef (fs_serializer) {
+    // Legacy registry-slot index. Kept so older save files remain readable.
     EntityIndex: ulong;
     ComponentTypeHash: ulong;
+    // Stable entity identity (Guid split into two ulongs). New saves always populate
+    // these; old saves leave them zero and fall back to EntityIndex.
+    EntityIdLow: ulong;
+    EntityIdHigh: ulong;
 }
 
 // ============================================================================

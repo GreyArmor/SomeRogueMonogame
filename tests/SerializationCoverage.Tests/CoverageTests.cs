@@ -30,6 +30,12 @@ public class CoverageTests
     [InlineData(typeof(AIControlled))]           // affinity persisted (NPC AI signature)
     [InlineData(typeof(AbilityHolder))]          // ability entity references persisted
     [InlineData(typeof(AbilityBinder))]          // ability -> key bindings persisted
+    [InlineData(typeof(NamelessRogue.Engine.Components.ItemComponents.ItemsHolder))] // inventory item refs persisted
+    [InlineData(typeof(NamelessRogue.Engine.Components.ItemComponents.EquipmentSlots))] // equipped item refs persisted
+    [InlineData(typeof(NamelessRogue.Engine.Components.ItemComponents.Equipment))] // item slot requirements persisted
+    [InlineData(typeof(NamelessRogue.Engine.Components.ItemComponents.WeaponStats))] // item weapon stats persisted
+    [InlineData(typeof(NamelessRogue.Engine.Components.Stats.ArmorStats))] // item armor stats persisted
+    [InlineData(typeof(NamelessRogue.Engine.Components.Stats.ResistanceStat))] // item resist stats persisted
     public void ComponentIsCoveredByMapper(Type componentType)
     {
         Assert.DoesNotContain(componentType, ComponentMapper.GetUncoveredComponentTypes());
