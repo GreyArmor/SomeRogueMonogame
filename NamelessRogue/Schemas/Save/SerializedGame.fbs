@@ -5,6 +5,7 @@ attribute "fs_serializer";
 namespace NamelessRogue.Serialization.Schemas;
 
 table SerializedGame(fs_serializer) {
+    // Payload schema version; bump when the SerializedEntity layout changes.
     SchemaVersion: uint;
     Seed: int;
     Turn: int;

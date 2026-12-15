@@ -8,6 +8,11 @@ table SerializedEntity(fs_serializer) {
     EntityIdLow: ulong;
     EntityIdHigh: ulong;
     Components: [ComponentRef];
-    ComponentData: [string];
+
+    // Raw bytes of every component concatenated into one buffer.
+    ComponentBytes: [ubyte];
+    // Start offset of each component within ComponentBytes. Index-aligned with
+    // Components; the last component runs to the end of the buffer.
+    ComponentOffsets: [uint];
 
 }
