@@ -1,0 +1,21 @@
+include "ActivationMode.fbs";
+include "Category.fbs";
+include "TargetMode.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table AbilityParameters(fs_serializer) {
+	TargetMode: TargetMode;
+	ActivationMode: ActivationMode;
+	AreaOfEffect: int;
+	IsActive: bool;
+	Range: int;
+	CooldownTurns: int;
+	CooldownTurnsRemaining: int;
+	EnergyCost: int;
+	ActionPointsCost: int;
+	Category: Category;
+
+}

@@ -242,7 +242,9 @@
     </ItemGroup>
 
     <ItemGroup>
-        <FlatSharpSchema Include="Schemas\*.fbs" />
+        <FlatSharpSchema Include="Schemas\Game.fbs">
+            <IncludePath>Schemas</IncludePath>
+        </FlatSharpSchema>
     </ItemGroup>
     
   <Target Name="RestoreDotnetTools" BeforeTargets="Restore">

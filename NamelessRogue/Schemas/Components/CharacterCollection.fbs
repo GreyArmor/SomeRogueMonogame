@@ -1,0 +1,10 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table CharacterCollection(fs_serializer) {
+    FactionId: string;
+    FactionRelationsKeys: [string];
+    FactionRelationsValues: [int];
+
+}

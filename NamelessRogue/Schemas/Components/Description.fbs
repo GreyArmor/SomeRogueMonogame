@@ -1,0 +1,9 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table Description(fs_serializer) {
+	Name: string;
+	Text: string;
+
+}

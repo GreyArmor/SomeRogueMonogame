@@ -1,0 +1,11 @@
+include "../Common/Vector2.fbs";
+
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table WaypointsTable {
+	Points: [Vector2];
+
+}

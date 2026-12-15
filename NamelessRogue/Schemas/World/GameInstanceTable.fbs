@@ -1,0 +1,14 @@
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table GameInstanceTable(fs_serializer) {
+	SchemaVersion: uint = 4;
+	Seed: int;
+	Turn: int;
+	WorldMapResolution: int = 500;
+	CultureTemplateName: string;
+	CultureCityNames: [string];
+
+}

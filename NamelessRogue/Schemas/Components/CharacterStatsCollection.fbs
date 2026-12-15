@@ -1,0 +1,25 @@
+include "ArmorStats.fbs";
+include "ResistanceStat.fbs";
+include "SimpleStat.fbs";
+include "WeaponStats.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table CharacterStatsCollection(fs_serializer) {
+    Health: SimpleStat;
+    Energy: SimpleStat;
+    Speed: SimpleStat;
+    MovementSpeed: SimpleStat;
+    VisionRange: SimpleStat;
+    Weight: SimpleStat;
+    NeuralLoad: SimpleStat;
+    Money: int;
+    Immobile: bool;
+    FactionId: string;
+    WeaponStatsList: [WeaponStats];
+    ResistancesList: [ResistanceStat];
+    ArmorList: [ArmorStats];
+
+}

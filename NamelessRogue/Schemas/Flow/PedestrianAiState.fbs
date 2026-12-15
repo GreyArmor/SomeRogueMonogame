@@ -1,0 +1,11 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum PedestrianAiState: int {
+	Start = 0,
+	Wait = 1,
+	Move = 2,
+	WaitForCrossing = 3,
+	CrossingMove = 4,
+	Finished = 5,
+
+}

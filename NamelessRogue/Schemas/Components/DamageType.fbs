@@ -1,0 +1,11 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum DamageType: int {
+	Physical = 0,
+	Ballistic = 1,
+	Flame = 2,
+	Toxin = 3,
+	Corrosive = 4,
+	Electrical = 5,
+
+}

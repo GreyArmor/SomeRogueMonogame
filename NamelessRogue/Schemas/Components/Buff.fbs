@@ -1,0 +1,16 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table Buff(fs_serializer) {
+	Health: int;
+	Energy: int;
+	Damage: int;
+	Armor: int;
+	Resistance: int;
+	Duration: int;
+	PermanentModifier: bool;
+	IsAppliedImmediately: bool;
+	IsDamageOverTime: bool;
+
+}

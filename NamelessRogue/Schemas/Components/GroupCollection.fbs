@@ -1,0 +1,13 @@
+include "../Common/EntityRef.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table GroupCollection(fs_serializer) {
+    TextId: string;
+    EntitiesInGroup: [EntityRef];
+    FormationMaintained: bool;
+    FlagbearerId: EntityRef;
+
+}

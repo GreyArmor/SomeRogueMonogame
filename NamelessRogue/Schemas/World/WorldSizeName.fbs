@@ -1,0 +1,10 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum WorldSizeName: byte {
+	Tiny = 0,
+	Small = 1,
+	Medium = 2,
+	Big = 3,
+	Large = 4,
+
+}

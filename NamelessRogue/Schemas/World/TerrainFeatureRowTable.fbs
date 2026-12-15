@@ -1,0 +1,11 @@
+include "TileForPaintingTable.fbs";
+
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table TerrainFeatureRowTable {
+	Cells: [TileForPaintingTable];
+
+}

@@ -1,0 +1,19 @@
+include "../Common/Vector3.fbs";
+
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table Geometry3DTable(fs_serializer) {
+	Vertices: [Vector3];
+	Indices: [int];
+	TriangleCount: int;
+	BoundsMinX: float;
+	BoundsMinY: float;
+	BoundsMinZ: float;
+	BoundsMaxX: float;
+	BoundsMaxY: float;
+	BoundsMaxZ: float;
+
+}

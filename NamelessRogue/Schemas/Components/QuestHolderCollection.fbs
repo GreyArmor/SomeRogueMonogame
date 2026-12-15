@@ -1,0 +1,10 @@
+include "Quest.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table QuestHolderCollection(fs_serializer) {
+    Quests: [Quest];
+
+}

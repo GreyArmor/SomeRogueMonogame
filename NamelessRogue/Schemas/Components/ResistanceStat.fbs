@@ -1,0 +1,12 @@
+include "DamageType.fbs";
+include "SimpleStat.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table ResistanceStat(fs_serializer) {
+	DamageType: DamageType;
+	Value: SimpleStat;
+
+}

@@ -1,0 +1,17 @@
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table ProjectileComponentTable(fs_serializer) {
+	FromX: int;
+	FromY: int;
+	FromZ: int;
+	ToX: int;
+	ToY: int;
+	ToZ: int;
+	Speed: float;
+	FramesToReachDestination: int;
+	CurrentFrame: int;
+
+}

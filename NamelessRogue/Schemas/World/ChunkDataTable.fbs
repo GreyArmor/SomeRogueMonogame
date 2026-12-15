@@ -1,0 +1,12 @@
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table ChunkDataTable(fs_serializer) {
+	IdLow: ulong;
+	IdHigh: ulong;
+	WorldMapResolution: int;
+	ChunkCoordinates: [int];
+
+}

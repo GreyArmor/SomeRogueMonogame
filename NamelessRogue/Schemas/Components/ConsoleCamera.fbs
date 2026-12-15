@@ -1,0 +1,9 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table ConsoleCamera(fs_serializer) {
+	PositionX: int;
+	PositionY: int;
+
+}

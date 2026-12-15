@@ -1,0 +1,12 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum AmmoType: int {
+	LowCaliber = 0,
+	MediumCaliber = 1,
+	LargeCaliber = 2,
+	FlammableTank = 3,
+	CorrosiveTank = 4,
+	ToxinTank = 5,
+	ElectricitySource = 6,
+
+}

@@ -1,0 +1,10 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table Position(fs_serializer) {
+	X: int;
+	Y: int;
+	Z: int;
+
+}

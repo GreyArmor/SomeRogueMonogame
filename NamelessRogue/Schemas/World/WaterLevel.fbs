@@ -1,0 +1,10 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum WaterLevel: byte {
+	NoWater = 0,
+	Desert = 1,
+	Rivers = 2,
+	Coastal = 3,
+	CoastalWithRivers = 4,
+
+}

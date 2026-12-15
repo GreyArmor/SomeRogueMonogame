@@ -1,0 +1,14 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum Slot: int {
+    Head = 0,
+    Face = 1,
+    Torso = 2,
+    Back = 3,
+    LefHand = 4,
+    RightHand = 5,
+    Hands = 6,
+    Legs = 7,
+    Feet = 8,
+
+}

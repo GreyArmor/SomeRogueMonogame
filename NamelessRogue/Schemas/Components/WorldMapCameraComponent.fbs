@@ -1,0 +1,11 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table WorldMapCameraComponent(fs_serializer) {
+	ZoomIndex: int;
+	PositionX: float;
+	PositionY: float;
+	Zoom: int;
+
+}

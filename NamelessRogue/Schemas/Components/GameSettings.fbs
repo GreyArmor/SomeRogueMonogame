@@ -1,0 +1,11 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table GameSettings(fs_serializer) {
+	WidthChars: int;
+	HeightChars: int;
+	FontSize: int;
+	Zoom: int;
+
+}

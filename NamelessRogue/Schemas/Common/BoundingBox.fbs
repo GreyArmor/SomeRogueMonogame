@@ -1,0 +1,11 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+struct BoundingBox {
+	MinX: float;
+	MinY: float;
+	MinZ: float;
+	MaxX: float;
+	MaxY: float;
+	MaxZ: float;
+
+}

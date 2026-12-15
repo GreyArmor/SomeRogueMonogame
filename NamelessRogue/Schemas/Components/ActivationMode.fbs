@@ -1,0 +1,8 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum ActivationMode: int {
+	Passive = 0,
+	Toggle = 1,
+	Activatable = 2,
+
+}

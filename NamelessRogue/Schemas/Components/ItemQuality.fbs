@@ -1,0 +1,12 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum ItemQuality: int {
+	Terrible = 0,
+	Poor = 1,
+	Shoddy = 2,
+	Normal = 3,
+	Good = 4,
+	Excellent = 5,
+	Superb = 6,
+
+}

@@ -1,0 +1,11 @@
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table Chunk3dGeometryHolderTable(fs_serializer) {
+	ChunkGeometriesKeysX: [int];
+	ChunkGeometriesKeysY: [int];
+	TerrainGeometryIds: [string];
+
+}

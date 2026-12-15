@@ -1,0 +1,32 @@
+include "../Components/Position.fbs";
+
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table ChunkTable(fs_serializer) {
+	ChunkSize: int = 16;
+	ChunkHeight: int = 32;
+	ChunkMapX: int;
+	ChunkMapY: int;
+	WorldPositionBottomLeftX: int;
+	WorldPositionBottomLeftY: int;
+	BoundingBoxMinX: float;
+	BoundingBoxMinY: float;
+	BoundingBoxMinZ: float;
+	BoundingBoxMaxX: float;
+	BoundingBoxMaxY: float;
+	BoundingBoxMaxZ: float;
+	TileData: [uint];
+	// Parallel to TileData: tileset position per tile ("" when unset), for correct wall/tile rendering.
+	TilesetPositions: [string];
+	// Number of entities standing on each tile, parallel to TileData.
+	TileEntityCounts: [int];
+	TileEntityGuidLow: [ulong];
+	TileEntityGuidHigh: [ulong];
+	NonGroundPassable: bool = true;
+	IsAnyEntities: bool = false;
+	JustCreated: bool = false;
+
+}

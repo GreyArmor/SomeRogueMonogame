@@ -1,0 +1,18 @@
+include "../Common/EntityRef.fbs";
+include "QuestType.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table QuestNode(fs_serializer) {
+    Id: string;
+    Name: string;
+    DescriptionText: string;
+    ProgressCondition: QuestType;
+    ChildNodes: [QuestNode];
+    Items: [EntityRef];
+    NPCs: [EntityRef];
+    Locations: [EntityRef];
+
+}

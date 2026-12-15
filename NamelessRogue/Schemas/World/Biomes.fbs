@@ -1,0 +1,20 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum Biomes: byte {
+	None = 0,
+	Forest = 1,
+	Swamp = 2,
+	Desert = 3,
+	Lake = 4,
+	River = 5,
+	Jungle = 6,
+	Tundra = 7,
+	SnowDesert = 8,
+	Mountain = 9,
+	Hills = 10,
+	Plains = 11,
+	Beach = 12,
+	Sea = 13,
+	Savannah = 14,
+
+}

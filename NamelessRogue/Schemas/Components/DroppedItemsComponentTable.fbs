@@ -1,0 +1,10 @@
+include "DroppedItem.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table DroppedItemsComponentTable(fs_serializer) {
+    DroppedItems: [DroppedItem];
+
+}

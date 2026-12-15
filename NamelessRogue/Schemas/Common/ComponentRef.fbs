@@ -1,0 +1,8 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table ComponentRef(fs_serializer) {
+    TypeHash: ulong;
+
+}

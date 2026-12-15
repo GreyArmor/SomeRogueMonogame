@@ -1,0 +1,17 @@
+include "ItemQuality.fbs";
+include "ItemType.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table Item(fs_serializer) {
+	Weight: float;
+	Type: ItemType;
+	Quality: ItemQuality;
+	Amount: int;
+	Level: int;
+	Author: string;
+	Price: int;
+
+}

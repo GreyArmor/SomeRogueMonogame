@@ -1,0 +1,10 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum TargetMode: int {
+	None = 0,
+	Self = 1,
+	Targeted = 2,
+	TargetEnemies = 3,
+	TargetFriends = 4,
+
+}

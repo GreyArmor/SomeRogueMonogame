@@ -1,0 +1,7 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+struct Vector2 {
+	X: float;
+	Y: float;
+
+}

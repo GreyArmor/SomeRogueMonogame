@@ -1,0 +1,10 @@
+include "AmmoType.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table Ammo(fs_serializer) {
+	Type: AmmoType;
+
+}

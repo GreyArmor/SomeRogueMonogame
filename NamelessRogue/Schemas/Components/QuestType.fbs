@@ -1,0 +1,6 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum QuestType: int {
+    None = 0,
+
+}

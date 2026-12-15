@@ -1,0 +1,19 @@
+include "AmmoType.fbs";
+include "AttackType.fbs";
+include "DamageType.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table WeaponStats(fs_serializer) {
+	MinimumDamage: int;
+	MaximumDamage: int;
+	Range: int;
+	AttackType: AttackType;
+	DamageType: DamageType;
+	AmmoType: AmmoType;
+	AmmoInClip: int;
+	CurrentAmmo: int;
+
+}

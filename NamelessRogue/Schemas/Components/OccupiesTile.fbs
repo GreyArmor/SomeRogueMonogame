@@ -1,0 +1,8 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table OccupiesTile(fs_serializer) {
+	// Marker component - no fields
+
+}

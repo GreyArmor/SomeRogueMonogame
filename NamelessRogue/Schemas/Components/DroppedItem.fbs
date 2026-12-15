@@ -1,0 +1,9 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table DroppedItem(fs_serializer) {
+    ItemId: string;
+    Probability: int;
+
+}

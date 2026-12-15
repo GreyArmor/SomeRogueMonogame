@@ -1,0 +1,8 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table AssociatedBuffsCollection(fs_serializer) {
+    BuffIds: [string];
+
+}

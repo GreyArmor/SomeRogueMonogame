@@ -1,0 +1,18 @@
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table MapBuildingTable(fs_serializer) {
+	IdLow: ulong;
+	IdHigh: ulong;
+	Name: string;
+	PositionX: float;
+	PositionY: float;
+	Representation: int;
+	CharColorRed: float;
+	CharColorGreen: float;
+	CharColorBlue: float;
+	CharColorAlpha: float;
+
+}

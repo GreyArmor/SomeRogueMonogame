@@ -1,0 +1,11 @@
+include "../Common/EntityRef.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table ModifiersCollectionTable(fs_serializer) {
+    AccumulatorRef: EntityRef;
+    ModifierEntities: [EntityRef];
+
+}

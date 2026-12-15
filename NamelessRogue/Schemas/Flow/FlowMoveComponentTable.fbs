@@ -1,0 +1,16 @@
+include "PedestrianAiState.fbs";
+
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table FlowMoveComponentTable(fs_serializer) {
+	CurrentPathIndex: int;
+	PathChain: [int];
+	PathId: int;
+	ToX: int;
+	ToY: int;
+	CurrentState: PedestrianAiState = Start;
+
+}

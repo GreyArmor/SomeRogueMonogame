@@ -1,0 +1,21 @@
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table Camera3DTable(fs_serializer) {
+	PositionX: float;
+	PositionY: float;
+	PositionZ: float;
+	LookX: float;
+	LookY: float;
+	LookZ: float;
+	UpX: float;
+	UpY: float;
+	UpZ: float;
+	LeftrightRot: float;
+	UpdownRot: float;
+	RotationSpeed: float;
+	MoveSpeed: float;
+
+}

@@ -1,0 +1,9 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table Door(fs_serializer) {
+	DoorId: string;
+	IsTranslucent: bool;
+
+}

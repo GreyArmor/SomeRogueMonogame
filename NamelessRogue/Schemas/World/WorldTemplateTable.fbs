@@ -1,0 +1,35 @@
+include "ChunkTable.fbs";
+include "TerrainFeatureRowTable.fbs";
+include "WaterLevel.fbs";
+include "WaypointsTable.fbs";
+include "WorldSizeName.fbs";
+include "WorldTileTable.fbs";
+
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table WorldTemplateTable(fs_serializer) {
+	SchemaVersion: uint = 1;
+	IdLow: ulong;
+	IdHigh: ulong;
+	Seed: int;
+	Name: string;
+	WorldSizeName: WorldSizeName = Tiny;
+	WorldSizeX: float;
+	WorldSizeY: float;
+	WaterType: WaterLevel = NoWater;
+	NeighbouringCityCount: int;
+	CurrentTimeTicks: long;
+	CitySizeX: float;
+	CitySizeY: float;
+	Resolution: int;
+	WorldTiles: [WorldTileTable];
+	RiverBorderLines: [WaypointsTable];
+	Roads: [WaypointsTable];
+	TerrainFeatures: [TerrainFeatureRowTable];
+	// Chunk payloads (tiles included) so loaded chunks can be restored statically.
+	Chunks: [ChunkTable];
+
+}

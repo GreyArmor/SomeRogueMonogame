@@ -1,0 +1,8 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum QuestStatus: int {
+    InProgress = 0,
+    Finished = 1,
+    Failed = 2,
+
+}

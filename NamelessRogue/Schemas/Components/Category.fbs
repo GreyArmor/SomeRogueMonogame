@@ -1,0 +1,10 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum Category: int {
+	Generic = 0,
+	Improvisation = 1,
+	Hacking = 2,
+	Tech = 3,
+	StreetSmarts = 4,
+
+}

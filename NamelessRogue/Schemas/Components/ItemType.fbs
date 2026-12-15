@@ -1,0 +1,16 @@
+include "Ammo.fbs";
+include "Consumable.fbs";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+enum ItemType: int {
+	Weapon = 0,
+	Armor = 1,
+	Consumable = 2,
+	Supplies = 3,
+	Ammo = 4,
+	Data = 5,
+	Cyberware = 6,
+	Misc = 7,
+
+}

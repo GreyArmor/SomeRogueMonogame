@@ -1,0 +1,21 @@
+namespace NamelessRogue.Serialization.Schemas;
+
+enum TerrainTypes: byte {
+	Nothingness = 0,
+	Dirt = 1,
+	Road = 2,
+	Water = 3,
+	Grass = 4,
+	PaintedAsphault = 5,
+	SidewalkPoor = 6,
+	SidewalkMiddle = 7,
+	SidewalkRich = 8,
+	AsphaultPoor = 9,
+	AsphaultMiddle = 10,
+	AsphaultRich = 11,
+	IndoorHex = 12,
+	ConcreteTiles = 13,
+	CrossroadsVertical = 14,
+	CrossroadsHorizontal = 15,
+
+}

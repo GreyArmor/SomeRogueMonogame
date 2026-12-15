@@ -1,0 +1,8 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table TimedModifierTable(fs_serializer) {
+    TurnsToLast: int;
+
+}

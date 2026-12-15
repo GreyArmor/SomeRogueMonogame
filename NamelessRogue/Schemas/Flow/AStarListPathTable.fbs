@@ -1,0 +1,15 @@
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table AStarListPathTable(fs_serializer) {
+	PointsX: [int];
+	PointsY: [int];
+	FromX: int;
+	FromY: int;
+	ToX: int;
+	ToY: int;
+	IsCalculated: bool = false;
+
+}

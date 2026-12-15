@@ -1,0 +1,10 @@
+include "../Common/EntityRef.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table BuildingCollection(fs_serializer) {
+    BuildingParts: [EntityRef];
+
+}

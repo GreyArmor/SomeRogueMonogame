@@ -1,0 +1,14 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table OscillatorMovementAI(fs_serializer) {
+	FromX: int;
+	FromY: int;
+	FromZ: int;
+	ToX: int;
+	ToY: int;
+	ToZ: int;
+	MovesToTarget: bool;
+
+}

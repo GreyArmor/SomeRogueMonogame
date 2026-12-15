@@ -1,0 +1,11 @@
+include "../Common/EntityRef.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table AbilityBinderCollection(fs_serializer) {
+	BindingKeys: [int];
+	BindingRefs: [EntityRef];
+
+}

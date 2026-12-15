@@ -1,0 +1,11 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+// Screen buffer is derived state rebuilt each frame by the rendering system;
+// only the viewport dimensions are persisted.
+table Screen(fs_serializer) {
+	Width: int;
+	Height: int;
+
+}

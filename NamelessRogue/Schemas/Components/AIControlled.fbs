@@ -1,0 +1,8 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table AIControlled(fs_serializer) {
+	Affinity: byte;
+
+}

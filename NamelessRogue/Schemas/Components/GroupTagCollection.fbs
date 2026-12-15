@@ -1,0 +1,11 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table GroupTagCollection(fs_serializer) {
+    GroupId: string;
+    IsInFormation: bool;
+    FormationPositionDisplacementX: int;
+    FormationPositionDisplacementY: int;
+
+}

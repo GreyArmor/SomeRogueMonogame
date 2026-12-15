@@ -1,0 +1,14 @@
+include "QuestNode.fbs";
+include "QuestStatus.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table Quest(fs_serializer) {
+    Status: QuestStatus;
+    Milestones: [string];
+    RootNode: QuestNode;
+    CurrentNode: QuestNode;
+
+}

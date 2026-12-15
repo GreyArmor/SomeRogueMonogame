@@ -1,0 +1,12 @@
+include "../Common/EntityRef.fbs";
+include "EquipmentSlot.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table EquipmentSlotsCollection(fs_serializer) {
+    Slots: [EquipmentSlot];
+    HolderRef: EntityRef;
+
+}

@@ -1,0 +1,19 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table Drawable(fs_serializer) {
+	BackgroundColorR: uint8;
+	BackgroundColorG: uint8;
+	BackgroundColorB: uint8;
+	BackgroundColorA: uint8;
+	ObjectID: string;
+	Visible: bool;
+	CharColorR: uint8;
+	CharColorG: uint8;
+	CharColorB: uint8;
+	CharColorA: uint8;
+	CastsShadow: bool;
+	IsFlying: bool;
+
+}

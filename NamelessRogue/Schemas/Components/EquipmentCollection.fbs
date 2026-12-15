@@ -1,0 +1,10 @@
+include "Slot.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table EquipmentCollection(fs_serializer) {
+    PossibleSlots: [Slot];
+
+}

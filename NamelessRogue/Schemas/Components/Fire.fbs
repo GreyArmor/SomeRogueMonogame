@@ -1,0 +1,9 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table Fire(fs_serializer) {
+	StartTurn: int;
+	Duration: int;
+
+}

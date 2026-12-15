@@ -1,0 +1,13 @@
+include "../Common/ComponentRef.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table SerializedEntity(fs_serializer) {
+    EntityIdLow: ulong;
+    EntityIdHigh: ulong;
+    Components: [ComponentRef];
+    ComponentData: [string];
+
+}

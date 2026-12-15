@@ -1,0 +1,16 @@
+include "Biomes.fbs";
+include "TerrainTypes.fbs";
+
+attribute "fs_serializer";
+attribute "fs_vector";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table TileTable(fs_serializer) {
+	Terrain: TerrainTypes = Nothingness;
+	Biome: Biomes = None;
+	IsVisible: bool = false;
+	IsRemembered: bool = false;
+	TilesetPosition: string;
+
+}

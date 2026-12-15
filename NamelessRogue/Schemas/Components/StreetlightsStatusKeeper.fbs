@@ -1,0 +1,8 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table StreetlightsStatusKeeper(fs_serializer) {
+	VerticalMovementAllowed: bool;
+
+}

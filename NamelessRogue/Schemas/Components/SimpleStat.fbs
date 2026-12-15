@@ -1,0 +1,10 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table SimpleStat(fs_serializer) {
+	Value: int;
+	MinValue: int;
+	MaxValue: int;
+
+}
