@@ -84,6 +84,7 @@ include "Render3D/Camera3DTable.fbs";
 include "Render3D/Chunk3dGeometryHolderTable.fbs";
 include "Render3D/Geometry3DTable.fbs";
 include "Save/SerializedEntity.fbs";
+include "Save/SerializedEntityBatch.fbs";
 include "Save/SerializedGame.fbs";
 include "World/Biomes.fbs";
 include "World/ChunkDataTable.fbs";

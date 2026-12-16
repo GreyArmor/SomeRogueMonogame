@@ -37,7 +37,20 @@ namespace NamelessRogue.Engine.Serialization
 		}
 
         /// <summary>
-        /// Saves a full game instance to a .nrws file.
+        /// Maximum payload size in bytes of a single chunk frame written by
+        /// SaveGame. Batching keeps the serialization buffer bounded so
+        /// low-RAM machines never materialize the whole save at once.
+        /// </summary>
+        public const long ChunkSizeBytes = 500L * 1024 * 1024;
+
+        private const int InitialEntityBatchSize = 256;
+        private const int MaxEntityBatchSize = 8192;
+
+        /// <summary>
+        /// Saves a full game instance to a .nrws file, streamed in bounded
+        /// chunk frames. Each entity batch is serialized, gzipped, written,
+        /// and its buffer released before the next batch is built, so peak
+        /// memory stays near ChunkSizeBytes regardless of total save size.
         /// </summary>
         public static void SaveGame(string path, GameInstance game)
         {
@@ -47,12 +60,45 @@ namespace NamelessRogue.Engine.Serialization
                 throw new ArgumentNullException(nameof(game));
 
             var context = new SerializationContext();
-            var payload = ComponentSerializer.SerializeGameInstance(game, context);
-            SaveLoadFormat.WriteGameFile(path, payload, compress: true);
+            using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+            SaveLoadFormat.WriteChunkedHeader(stream, game.Seed, game.Turn, compress: true);
+
+            var batch = new List<SerializedEntity>(InitialEntityBatchSize);
+            int batchSize = InitialEntityBatchSize;
+            foreach (var entity in EntityInfrastructureManager.Entities)
+            {
+                if (entity == null) continue;
+                batch.Add(ComponentSerializer.BuildSerializedEntity(entity, context));
+                if (batch.Count >= batchSize)
+                    batchSize = WriteChunk(stream, batch, context, batchSize);
+            }
+            if (batch.Count > 0)
+                WriteChunk(stream, batch, context, batchSize);
         }
 
         /// <summary>
-        /// Loads a full game instance from a .nrws file.
+        /// Serializes, writes, and releases one chunk frame, then adapts the
+        /// entity batch size toward ChunkSizeBytes from the measured payload.
+        /// </summary>
+        private static int WriteChunk(FileStream stream, List<SerializedEntity> batch, SerializationContext context, int batchSize)
+        {
+            var data = ComponentSerializer.SerializeEntityBatch(batch, context);
+            SaveLoadFormat.WriteChunkedFrame(stream, data, compress: true);
+            batch.Clear();
+
+            if (data.Length > ChunkSizeBytes)
+                return Math.Max(1, (int)(batchSize * ChunkSizeBytes / data.Length));
+            if ((long)data.Length * 2 <= ChunkSizeBytes && batchSize < MaxEntityBatchSize)
+                return Math.Min(MaxEntityBatchSize, batchSize * 2);
+            return batchSize;
+        }
+
+        /// <summary>
+        /// Loads a full game instance from a .nrws file. Frames are parsed one
+        /// at a time through pooled buffers that are released after each frame,
+        /// so peak memory stays near one chunk regardless of save size. The
+        /// first pass registers every entity (so cross-entity references
+        /// resolve by Guid), the second pass attaches components.
         /// </summary>
         public static GameInstance LoadGame(string path)
         {
@@ -61,10 +107,34 @@ namespace NamelessRogue.Engine.Serialization
             if (!SaveLoadFormat.IsValidSaveFile(path))
                 throw new InvalidDataException($"Not a valid .nrws save file: {path}");
 
-            var payload = SaveLoadFormat.ReadGameFile(path);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var header = SaveLoadFormat.ReadChunkedHeader(stream);
             var context = new SerializationContext();
-            var result = ComponentSerializer.DeserializeGameInstance(payload, context);
-            return result as GameInstance;
+
+            // Pass 1: register all entities so Guid references resolve regardless of frame order.
+            while (true)
+            {
+                var payload = SaveLoadFormat.ReadChunkedFrame(stream, header.Compressed);
+                if (payload == null) break;
+                ComponentSerializer.RegisterEntitiesInFrame(payload, context);
+            }
+
+            // Pass 2: attach saved components now that every entity exists.
+            SaveLoadFormat.RewindChunkedFrames(stream);
+            while (true)
+            {
+                var payload = SaveLoadFormat.ReadChunkedFrame(stream, header.Compressed);
+                if (payload == null) break;
+                ComponentSerializer.AttachComponentsInFrame(payload, context);
+            }
+
+            // Resolve deferred cross-entity links once everything is in place.
+            context.RunLinkFixups();
+
+            return new GameInstance(header.Seed)
+            {
+                Turn = header.Turn
+            };
         }
         
 

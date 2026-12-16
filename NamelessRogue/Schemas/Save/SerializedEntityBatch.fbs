@@ -1,0 +1,13 @@
+include "SerializedEntity.fbs";
+
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+// One frame of a chunked game save: a bounded batch of entities that is
+// serialized, gzipped, and written to disk independently of other frames.
+// Bounding each frame keeps serialization/deserialization memory flat
+// regardless of total save size.
+table SerializedEntityBatch(fs_serializer) {
+    Entities: [SerializedEntity];
+}

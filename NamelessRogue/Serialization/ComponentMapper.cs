@@ -161,7 +161,7 @@ public static class ComponentMapper
         return Array.Empty<byte>();
     }
 
-    private static object ParseTable(Type tableType, byte[] data)
+    private static object ParseTable(Type tableType, ReadOnlyMemory<byte> data)
     {
         var serializerProp = tableType.GetProperty("Serializer", BindingFlags.Public | BindingFlags.Static);
         if (serializerProp?.GetValue(null) is FlatSharp.ISerializer serializer)
@@ -299,11 +299,11 @@ public static class ComponentMapper
         return WriteTableViaReflection(tableType, instance);
     }
 
-    public static object DeserializeComponent(byte[] data, Type componentType, SerializationContext context)
+    public static object DeserializeComponent(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
     {
         EnsureInitialized();
         if (IsMarkerComponent(componentType)) return (Component)Activator.CreateInstance(componentType);
-        if (data == null || data.Length == 0) return null;
+        if (data.IsEmpty) return null;
         if (!_componentToTable.TryGetValue(componentType, out var tableType)) return null;
         // Phase 4 types are constructed directly by their dedicated helpers.
         if (componentType == typeof(NamelessRogue.Engine.Components.ChunksAndTiles.Tile)) return ComplexPartsSerializer.DeserializeTile(data, componentType, context);

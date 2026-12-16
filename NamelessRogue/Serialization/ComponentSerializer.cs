@@ -40,8 +40,8 @@ public static class ComponentSerializer
         if (context == null)
             throw new ArgumentNullException(nameof(context));
 
-        // Use FlatSharp 7.9.0 correct API: Parse(byte[])
-        var serializedEntity = SerializedEntity.Serializer.Parse(data);
+        // Progressive parsing keeps the component byte payload as zero-copy views.
+        var serializedEntity = SerializedEntity.Serializer.Parse(data, FlatBufferDeserializationOption.Progressive);
 
         // Convert two ulongs back to Guid
         var entityId = UlongsToGuid(serializedEntity.EntityIdLow, serializedEntity.EntityIdHigh);
@@ -66,7 +66,7 @@ public static class ComponentSerializer
     /// Builds the serialized form of an entity: component type hashes stay index-aligned
     /// with the byte ranges they describe.
     /// </summary>
-    private static SerializedEntity BuildSerializedEntity(Entity entity, SerializationContext context)
+    internal static SerializedEntity BuildSerializedEntity(Entity entity, SerializationContext context)
     {
         var serializedEntity = new SerializedEntity();
 
@@ -132,72 +132,81 @@ public static class ComponentSerializer
     }
 
     /// <summary>
-    /// Returns the serialized bytes for component <paramref name="index"/>, which is always
-    /// index-aligned with Components. Empty slices are valid (marker components).
+    /// Returns a zero-copy slice of the serialized bytes for component <paramref name="index"/>,
+    /// which is always index-aligned with Components. Empty slices are valid (marker components).
+    /// The slice views the payload buffer, so it must not outlive the parsed entity.
     /// </summary>
-    private static byte[] GetComponentData(SerializedEntity serializedEntity, int index)
+    private static Memory<byte> GetComponentData(SerializedEntity serializedEntity, int index)
     {
         var offsets = serializedEntity.ComponentOffsets;
         if (offsets == null || offsets.Count <= index || !serializedEntity.ComponentBytes.HasValue)
-            return Array.Empty<byte>();
+            return Memory<byte>.Empty;
 
         var buffer = serializedEntity.ComponentBytes.Value;
         var start = offsets[index];
         var end = index + 1 < offsets.Count
             ? offsets[index + 1]
             : (uint)buffer.Length;
-        return buffer.Slice((int)start, (int)(end - start)).ToArray();
+        return buffer.Slice((int)start, (int)(end - start));
     }
 
     /// <summary>
-    /// Serializes a full GameInstance into a FlatBuffers byte array.
+    /// Serializes one bounded batch of entities into a frame payload. Frame
+    /// size is controlled by the caller's batching policy so serialization
+    /// memory stays flat regardless of total save size.
     /// </summary>
-    public static byte[] SerializeGameInstance(object gameInstance, SerializationContext context)
+    public static byte[] SerializeEntityBatch(IReadOnlyList<SerializedEntity> entities, SerializationContext context)
     {
-        // For now, serialize all entities in the infrastructure manager
-        var serializedGame = new SerializedGame();
-        serializedGame.SchemaVersion = CurrentPayloadSchemaVersion;
-        serializedGame.Seed = 0; // Will be populated from GameInstance
-        serializedGame.Turn = 0; // Will be populated from GameInstance
-
-        var entities = EntityInfrastructureManager.Entities.Where(e => e != null).ToList();
-        var serializedEntities = new List<SerializedEntity>();
-        foreach (var entity in entities)
-        {
-            serializedEntities.Add(BuildSerializedEntity(entity, context));
-        }
-
+        var batch = new SerializedEntityBatch();
         // FlatSharp 7 vector properties are null until assigned; assign whole list.
-        serializedGame.Entities = serializedEntities;
-
-        return BufferedWriter.Write(SerializedGame.Serializer, serializedGame);
+        batch.Entities = entities.ToList();
+        return BufferedWriter.Write(SerializedEntityBatch.Serializer, batch);
     }
 
     /// <summary>
-    /// Deserializes a full GameInstance from a FlatBuffers byte array.
+    /// Pass 1 of a chunked load: registers every entity in the frame so
+    /// cross-entity references resolve by Guid regardless of frame order.
+    /// Components are attached only in pass 2, once all entities exist.
     /// </summary>
-    public static object DeserializeGameInstance(byte[] data, SerializationContext context = null)
+    public static void RegisterEntitiesInFrame(byte[] data, SerializationContext context)
     {
-        if (data == null)
-            throw new ArgumentNullException(nameof(data));
-
-        // Use FlatSharp 7.9.0 correct API: Parse(byte[])
-        var serializedGame = SerializedGame.Serializer.Parse(data);
-
-        context ??= new SerializationContext();
-
-        DeserializeEntities(serializedGame, context);
-
-        // Restore game-level state from SerializedGame
-        var gameInstance = new GameInstance(serializedGame.Seed)
+        foreach (var serializedEntity in EnumerateFrameEntities(data))
         {
-            Turn = serializedGame.Turn
-        };
+            var entityId = UlongsToGuid(serializedEntity.EntityIdLow, serializedEntity.EntityIdHigh);
+            var entity = EntityInfrastructureManager.GetEntity(entityId);
+            if (entity == null)
+            {
+                entity = new Entity(entityId);
+                context.RegisterEntity(entity);
+            }
+        }
+    }
 
-        // All entities and components now exist; resolve deferred cross-entity links.
-        context.RunLinkFixups();
+    /// <summary>
+    /// Pass 2 of a chunked load: attaches each frame's saved components. Every
+    /// entity already exists (pass 1), so eager cross-entity resolution works.
+    /// </summary>
+    public static void AttachComponentsInFrame(byte[] data, SerializationContext context)
+    {
+        foreach (var serializedEntity in EnumerateFrameEntities(data))
+        {
+            var entityId = UlongsToGuid(serializedEntity.EntityIdLow, serializedEntity.EntityIdHigh);
+            var entity = EntityInfrastructureManager.GetEntity(entityId);
+            if (entity == null)
+            {
+                entity = new Entity(entityId);
+                context.RegisterEntity(entity);
+            }
+            AttachComponents(serializedEntity, entity, context);
+        }
+    }
 
-        return gameInstance;
+    private static IEnumerable<SerializedEntity> EnumerateFrameEntities(byte[] data)
+    {
+        // Progressive parsing keeps the component byte payloads as zero-copy
+        // views; callers must attach components before releasing the frame buffer.
+        var batch = SerializedEntityBatch.Serializer.Parse(data, FlatBufferDeserializationOption.Progressive);
+        return batch.Entities ?? Enumerable.Empty<SerializedEntity>();
     }
 
     /// <summary>
@@ -209,7 +218,7 @@ public static class ComponentSerializer
     /// <summary>
     /// Reconstructs entities from a parsed payload (create-then-attach, so cross-entity
     /// references can be deferred until every component is in place). Shared by
-    /// <see cref="DeserializeGameInstance"/> and <see cref="SaveReader"/>.
+    /// <see cref="SaveReader"/> and the chunked save loader in SaveManager.
     /// </summary>
     internal static IReadOnlyList<Entity> DeserializeEntities(SerializedGame serializedGame, SerializationContext context)
     {

@@ -41,7 +41,9 @@ public static class SaveReader
         if (payload == null)
             throw new ArgumentNullException(nameof(payload));
 
-        var serializedGame = SerializedGame.Serializer.Parse(payload);
+        // Progressive parsing keeps the entity payload buffers as zero-copy views;
+        // the parsed root must outlive DeserializeEntities, which it does here.
+        var serializedGame = SerializedGame.Serializer.Parse(payload, FlatBufferDeserializationOption.Progressive);
         var context = new SerializationContext();
         var entities = ComponentSerializer.DeserializeEntities(serializedGame, context);
 

@@ -9,6 +9,7 @@ using NamelessRogue.Engine.Components.Physical;
 using NamelessRogue.Engine.Generation;
 using NamelessRogue.Engine.Generation.World.BoardPieces;
 using NamelessRogue.Engine.Infrastructure;
+using NamelessRogue.Engine.Serialization;
 using NamelessRogue.Engine.Utility;
 using NamelessRogue.Serialization.Schemas;
 using System;
@@ -52,9 +53,9 @@ public static class ComplexPartsSerializer
 		return WriteBuffered(TileTable.Serializer, table);
 	}
 
-	public static Tile DeserializeTile(byte[] data, Type componentType, SerializationContext context)
+	public static Tile DeserializeTile(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
 	{
-		if (data == null || data.Length == 0) return null;
+		if (data.IsEmpty) return null;
 		var table = TileTable.Serializer.Parse(data);
 		var tile = new Tile((Engine.Infrastructure.TerrainTypes)table.Terrain, (Engine.Generation.World.Biomes)table.Biome)
 		{
@@ -115,9 +116,9 @@ public static class ComplexPartsSerializer
 		return WriteBuffered(ChunkTable.Serializer, table);
 	}
 
-	public static Chunk DeserializeChunk(byte[] data, Type componentType, SerializationContext context)
+	public static Chunk DeserializeChunk(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
 	{
-		if (data == null || data.Length == 0) return null;
+		if (data.IsEmpty) return null;
 		var table = ChunkTable.Serializer.Parse(data);
 
 		// Recreate the 3D tile array
@@ -193,9 +194,9 @@ public static class ComplexPartsSerializer
 	// ChunkData Deserialization (excludes runtime Chunk dictionaries, InternalRandom, TerrainGenerator)
 	// ========================================================================
 
-	public static ChunkData DeserializeChunkData(byte[] data, Type componentType, SerializationContext context)
+	public static ChunkData DeserializeChunkData(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
 	{
-		if (data == null || data.Length == 0) return null;
+		if (data.IsEmpty) return null;
 		var table = ChunkDataTable.Serializer.Parse(data);
 		var chunkData = (ChunkData)Activator.CreateInstance(componentType);
 
@@ -247,9 +248,9 @@ public static class ComplexPartsSerializer
 	// Chunk3dGeometryHolder Deserialization
 	// ========================================================================
 
-	public static Component DeserializeChunk3dGeometryHolder(byte[] data, Type componentType, SerializationContext context)
+	public static Component DeserializeChunk3dGeometryHolder(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
 	{
-		if (data == null || data.Length == 0) return null;
+		if (data.IsEmpty) return null;
 		var table = Chunk3dGeometryHolderTable.Serializer.Parse(data);
 		var holder = (Chunk3dGeometryHolder)Activator.CreateInstance(componentType);
 
@@ -268,9 +269,9 @@ public static class ComplexPartsSerializer
 	// FlowPathTuple Deserialization (excludes FlowFieldPathModel runtime state)
 	// ========================================================================
 
-	public static FlowPathTuple DeserializeFlowPathTuple(byte[] data, Type componentType, SerializationContext context)
+	public static FlowPathTuple DeserializeFlowPathTuple(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
 	{
-		if (data == null || data.Length == 0) return null;
+		if (data.IsEmpty) return null;
 		var table = FlowPathTupleTable.Serializer.Parse(data);
 		var tuple = (FlowPathTuple)Activator.CreateInstance(componentType);
 
@@ -335,9 +336,9 @@ public static class ComplexPartsSerializer
 		return WriteBuffered(ProjectileComponentTable.Serializer, table);
 	}
 
-	public static Component DeserializeProjectileComponent(byte[] data, Type componentType, SerializationContext context)
+	public static Component DeserializeProjectileComponent(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
 	{
-		if (data == null || data.Length == 0) return null;
+		if (data.IsEmpty) return null;
 		var table = ProjectileComponentTable.Serializer.Parse(data);
 			var proj = new ProjectileComponent(
 			new Engine.Utility.Vector3Int(table.FromX, table.FromY, table.FromZ),
@@ -367,9 +368,9 @@ public static class ComplexPartsSerializer
 		return WriteBuffered(AnimatedSpriteObjectTable.Serializer, table);
 	}
 
-	public static Component DeserializeAnimatedSpriteObject(byte[] data, Type componentType, SerializationContext context)
+	public static Component DeserializeAnimatedSpriteObject(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
 	{
-		if (data == null || data.Length == 0) return null;
+		if (data.IsEmpty) return null;
 		var table = AnimatedSpriteObjectTable.Serializer.Parse(data);
 			var sprite = new AnimatedSpriteObject(table.SpritePath ?? string.Empty, table.InfiniteAnimation, (NamelessRogue.Engine.Infrastructure.AnimationType)table.IdleAnimationType);
 		sprite.InfinteAnimation = table.InfiniteAnimation;
@@ -406,9 +407,9 @@ public static class ComplexPartsSerializer
 		return WriteBuffered(Camera3DTable.Serializer, table);
 	}
 
-	public static Component DeserializeCamera3D(byte[] data, Type componentType, SerializationContext context)
+	public static Component DeserializeCamera3D(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
 	{
-		if (data == null || data.Length == 0) return null;
+		if (data.IsEmpty) return null;
 		var table = Camera3DTable.Serializer.Parse(data);
 		var camera = (Camera3D)Activator.CreateInstance(componentType);
 
@@ -479,9 +480,9 @@ public static class ComplexPartsSerializer
 		return WriteBuffered(Geometry3DTable.Serializer, table);
 	}
 
-	public static Component DeserializeGeometry3D(byte[] data, Type componentType, SerializationContext context)
+	public static Component DeserializeGeometry3D(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
 	{
-		if (data == null || data.Length == 0) return null;
+		if (data.IsEmpty) return null;
 		var table = Geometry3DTable.Serializer.Parse(data);
 		var geo = (Geometry3D)Activator.CreateInstance(componentType);
 
@@ -582,9 +583,9 @@ public static class ComplexPartsSerializer
 		return WriteBuffered(FlowMoveComponentTable.Serializer, table);
 	}
 
-	public static Component DeserializeFlowMoveComponent(byte[] data, Type componentType, SerializationContext context)
+	public static Component DeserializeFlowMoveComponent(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
 	{
-		if (data == null || data.Length == 0) return null;
+		if (data.IsEmpty) return null;
 		var table = FlowMoveComponentTable.Serializer.Parse(data);
 		var flow = (FlowMoveComponent)Activator.CreateInstance(componentType);
 
@@ -659,9 +660,9 @@ public static class ComplexPartsSerializer
 		return WriteBuffered(AStarListPathTable.Serializer, table);
 	}
 
-	public static AStarListPath DeserializeAStarListPath(byte[] data, Type componentType, SerializationContext context)
+	public static AStarListPath DeserializeAStarListPath(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
 	{
-		if (data == null || data.Length == 0) return null;
+		if (data.IsEmpty) return null;
 		var table = AStarListPathTable.Serializer.Parse(data);
 			var path = new AStarListPath(new Microsoft.Xna.Framework.Point(table.FromX, table.FromY), null, null);
 
@@ -708,9 +709,9 @@ public static class ComplexPartsSerializer
 		return WriteBuffered(GameInstanceTable.Serializer, table);
 	}
 
-	public static Component DeserializeGameInstance(byte[] data, Type componentType, SerializationContext context)
+	public static Component DeserializeGameInstance(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
 	{
-		if (data == null || data.Length == 0) return null;
+		if (data.IsEmpty) return null;
 		var table = GameInstanceTable.Serializer.Parse(data);
 		var instance = (GameInstance)Activator.CreateInstance(componentType);
 
@@ -921,9 +922,9 @@ public static class ComplexPartsSerializer
 		return WriteBuffered(WorldTemplateTable.Serializer, table);
 	}
 
-	public static NamelessRogue.Engine.Generation.World.WorldTemplate DeserializeWorldTemplate(byte[] data, Type componentType, SerializationContext context)
+	public static NamelessRogue.Engine.Generation.World.WorldTemplate DeserializeWorldTemplate(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
 	{
-		if (data == null || data.Length == 0) return null;
+		if (data.IsEmpty) return null;
 		var table = WorldTemplateTable.Serializer.Parse(data);
 
 		var template = new NamelessRogue.Engine.Generation.World.WorldTemplate(table.Seed)
@@ -940,88 +941,15 @@ public static class ComplexPartsSerializer
 		if (table.Resolution > 0)
 		{
 			var worldMap = new NamelessRogue.Engine.Generation.World.WorldMap(table.Resolution);
-			// Restore chunks statically from the embedded payloads: tiles come
-			// from the save (no procedural regeneration) and chunks are marked
-			// loaded, so ChunkManagementSystem's reality bubble activates them
-			// without regenerating tiles.
+			// Restore chunks through the chunk-source seam. The current source is
+			// eager: tiles come from the save (no procedural regeneration) and
+			// chunks are marked loaded, so ChunkManagementSystem's reality bubble
+			// activates them without regenerating tiles.
 			if (table.Chunks != null && table.Chunks.Count > 0)
 			{
-				var chunks = new Dictionary<Point, Chunk>();
-				foreach (var chunkTable in table.Chunks)
-				{
-					var chunk = new Chunk();
-					var chunkTiles = new Tile[chunkTable.ChunkSize][][];
-					for (int x = 0; x < chunkTable.ChunkSize; x++)
-					{
-						chunkTiles[x] = new Tile[chunkTable.ChunkSize][];
-						for (int y = 0; y < chunkTable.ChunkSize; y++)
-						{
-							chunkTiles[x][y] = new Tile[chunkTable.ChunkHeight];
-						}
-					}
-
-					int tileIndex = 0;
-					int guidIndex = 0;
-					int tileCount = chunkTable.TileData?.Count ?? 0;
-					for (int x = 0; x < chunkTable.ChunkSize; x++)
-					{
-						for (int y = 0; y < chunkTable.ChunkSize; y++)
-						{
-							for (int z = 0; z < chunkTable.ChunkHeight; z++)
-							{
-								if (tileIndex >= tileCount)
-								{
-									chunkTiles[x][y][z] = new Tile(Engine.Infrastructure.TerrainTypes.Nothingness, Engine.Generation.World.Biomes.None);
-									continue;
-								}
-
-								uint encoded = chunkTable.TileData[tileIndex];
-								var tile = new Tile((Engine.Infrastructure.TerrainTypes)(encoded >> 8), (Engine.Generation.World.Biomes)(encoded & 0xFF));
-								if (chunkTable.TilesetPositions != null && tileIndex < chunkTable.TilesetPositions.Count)
-								{
-									tile.TilesetPosition = chunkTable.TilesetPositions[tileIndex] ?? string.Empty;
-								}
-								chunkTiles[x][y][z] = tile;
-
-								if (chunkTable.TileEntityCounts != null && tileIndex < chunkTable.TileEntityCounts.Count)
-								{
-									int entityCount = chunkTable.TileEntityCounts[tileIndex];
-									for (int e = 0; e < entityCount; e++)
-									{
-										if (guidIndex >= (chunkTable.TileEntityGuidLow?.Count ?? 0) || guidIndex >= (chunkTable.TileEntityGuidHigh?.Count ?? 0)) break;
-										var entityGuid = UlongsToGuid(chunkTable.TileEntityGuidLow[guidIndex], chunkTable.TileEntityGuidHigh[guidIndex]);
-										guidIndex++;
-										var entity = EntityInfrastructureManager.GetEntity(entityGuid);
-										if (entity != null)
-										{
-											tile.AddEntity(entity);
-										}
-									}
-								}
-								tileIndex++;
-							}
-						}
-					}
-
-					chunk.ChunkTiles = chunkTiles;
-					chunk.WorldPositionBottomLeftCorner = new Point(chunkTable.WorldPositionBottomLeftX, chunkTable.WorldPositionBottomLeftY);
-					chunk.Bounds = new BoundingBox(
-						new Vector3(chunkTable.BoundingBoxMinX, chunkTable.BoundingBoxMinY, chunkTable.BoundingBoxMinZ),
-						new Vector3(chunkTable.BoundingBoxMaxX, chunkTable.BoundingBoxMaxY, chunkTable.BoundingBoxMaxZ));
-					chunk.ChunkWorldMapLocationPoint = new Point(chunkTable.ChunkMapX, chunkTable.ChunkMapY);
-					chunk.JustCreated = chunkTable.JustCreated;
-					chunk.Loaded = true;
-					chunk.IsActive = false;
-					chunk.IsAnyEntities = chunkTable.IsAnyEntities;
-
-					var nonGroundProp = typeof(Chunk).GetProperty("NonGroundPassable", BindingFlags.Public | BindingFlags.Instance);
-					nonGroundProp?.GetSetMethod(true)?.Invoke(chunk, new object[] { chunkTable.NonGroundPassable });
-
-					chunks.Add(new Point(chunkTable.ChunkMapX, chunkTable.ChunkMapY), chunk);
-				}
-
+				IChunkSource chunkSource = new EmbeddedChunkSource(table.Chunks);
 				var chunkData = new ChunkData();
-				chunkData.Chunks = chunks;
+				chunkData.Chunks = chunkSource.LoadAllChunks().ToDictionary(kvp => kvp.Key, kvp => kvp.Value);
 				chunkData.RealityBubbleChunks = new Dictionary<Point, Chunk>();
 				chunkData.WorldMap = worldMap;
 				worldMap.Chunks = chunkData;
