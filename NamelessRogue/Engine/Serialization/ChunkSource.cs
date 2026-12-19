@@ -1,6 +1,7 @@
 using Microsoft.Xna.Framework;
 using NamelessRogue.Engine.Components.ChunksAndTiles;
 using NamelessRogue.Engine.Infrastructure;
+using NamelessRogue.Serialization;
 using NamelessRogue.Serialization.Schemas;
 using System;
 using System.Collections.Generic;
@@ -54,58 +55,8 @@ internal sealed class EmbeddedChunkSource : IChunkSource
     private static Chunk Materialize(ChunkTable chunkTable)
     {
         var chunk = new Chunk();
-        var chunkTiles = new Tile[chunkTable.ChunkSize][][];
-        for (int x = 0; x < chunkTable.ChunkSize; x++)
-        {
-            chunkTiles[x] = new Tile[chunkTable.ChunkSize][];
-            for (int y = 0; y < chunkTable.ChunkSize; y++)
-            {
-                chunkTiles[x][y] = new Tile[chunkTable.ChunkHeight];
-            }
-        }
-
-        int tileIndex = 0;
-        int guidIndex = 0;
-        int tileCount = chunkTable.TileData?.Count ?? 0;
-        for (int x = 0; x < chunkTable.ChunkSize; x++)
-        {
-            for (int y = 0; y < chunkTable.ChunkSize; y++)
-            {
-                for (int z = 0; z < chunkTable.ChunkHeight; z++)
-                {
-                    if (tileIndex >= tileCount)
-                    {
-                        chunkTiles[x][y][z] = new Tile(Engine.Infrastructure.TerrainTypes.Nothingness, Engine.Generation.World.Biomes.None);
-                        continue;
-                    }
-
-                    uint encoded = chunkTable.TileData[tileIndex];
-                    var tile = new Tile((Engine.Infrastructure.TerrainTypes)(encoded >> 8), (Engine.Generation.World.Biomes)(encoded & 0xFF));
-                    if (chunkTable.TilesetPositions != null && tileIndex < chunkTable.TilesetPositions.Count)
-                    {
-                        tile.TilesetPosition = chunkTable.TilesetPositions[tileIndex] ?? string.Empty;
-                    }
-                    chunkTiles[x][y][z] = tile;
-
-                    if (chunkTable.TileEntityCounts != null && tileIndex < chunkTable.TileEntityCounts.Count)
-                    {
-                        int entityCount = chunkTable.TileEntityCounts[tileIndex];
-                        for (int e = 0; e < entityCount; e++)
-                        {
-                            if (guidIndex >= (chunkTable.TileEntityGuidLow?.Count ?? 0) || guidIndex >= (chunkTable.TileEntityGuidHigh?.Count ?? 0)) break;
-                            var entityGuid = UlongsToGuid(chunkTable.TileEntityGuidLow[guidIndex], chunkTable.TileEntityGuidHigh[guidIndex]);
-                            guidIndex++;
-                            var entity = EntityInfrastructureManager.GetEntity(entityGuid);
-                            if (entity != null)
-                            {
-                                tile.AddEntity(entity);
-                            }
-                        }
-                    }
-                    tileIndex++;
-                }
-            }
-        }
+        var chunkTiles = ComplexPartsSerializer.MaterializeTiles(chunkTable);
+        ComplexPartsSerializer.AttachTileEntities(chunkTable, chunkTiles);
 
         chunk.ChunkTiles = chunkTiles;
         chunk.WorldPositionBottomLeftCorner = new Point(chunkTable.WorldPositionBottomLeftX, chunkTable.WorldPositionBottomLeftY);
@@ -122,13 +73,5 @@ internal sealed class EmbeddedChunkSource : IChunkSource
         nonGroundProp?.GetSetMethod(true)?.Invoke(chunk, new object[] { chunkTable.NonGroundPassable });
 
         return chunk;
-    }
-
-    private static Guid UlongsToGuid(ulong low, ulong high)
-    {
-        var bytes = new byte[16];
-        Array.Copy(BitConverter.GetBytes(low), 0, bytes, 0, 8);
-        Array.Copy(BitConverter.GetBytes(high), 0, bytes, 8, 8);
-        return new Guid(bytes);
     }
 }

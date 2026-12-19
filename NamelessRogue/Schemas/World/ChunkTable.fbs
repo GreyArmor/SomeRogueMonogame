@@ -19,6 +19,10 @@ table ChunkTable(fs_serializer) {
 	BoundingBoxMaxY: float;
 	BoundingBoxMaxZ: float;
 	TileData: [uint];
+	// Parallel to TileData: flat-grid index (x + y*ChunkSize + z*ChunkSize*ChunkSize) of each
+	// stored tile. When present, TileData holds only non-empty tiles (sparse saves). Absent in
+	// legacy saves, where TileData is the full ChunkSize*ChunkSize*ChunkHeight grid.
+	TileIndices: [int];
 	// Parallel to TileData: tileset position per tile ("" when unset), for correct wall/tile rendering.
 	TilesetPositions: [string];
 	// Number of entities standing on each tile, parallel to TileData.

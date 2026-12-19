@@ -109,6 +109,10 @@ namespace NamelessRogue.Engine.Systems.Ingame
                 {
                     foreach (var tileArray2 in tileArray1)
                     {
+                        if (tileArray2 == null)
+                        {
+                            continue;
+                        }
                         foreach (var tile in tileArray2)
                         {
                             if (tile != null)

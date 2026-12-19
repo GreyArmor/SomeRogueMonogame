@@ -22,7 +22,6 @@ using Point = Microsoft.Xna.Framework.Point;
 using Vector3 = Microsoft.Xna.Framework.Vector3;
 namespace NamelessRogue.Engine.Components.ChunksAndTiles
 {
-    [SkipClassGeneration]
     public class Chunk : IBoundsProvider
     {
         
@@ -60,7 +59,7 @@ namespace NamelessRogue.Engine.Components.ChunksAndTiles
                 for (int y = 0; y < Constants.ChunkSize; y++)
                 {
                     //put land everywhere for the test world
-                    ChunkTiles[x][y][0] = new Tile(TerrainTypes.Dirt, Biomes.None);
+                    EnsureColumn(x, y, 1)[0] = new Tile(TerrainTypes.Dirt, Biomes.None);
                         
                         //generator.GetTileWithoutTerrainFeatures(x + worldPositionBottomLeftCorner.X,
                         //y + worldPositionBottomLeftCorner.Y, Constants.ChunkSize);
@@ -214,8 +213,8 @@ namespace NamelessRogue.Engine.Components.ChunksAndTiles
                         {
                             if (waterBitmap.GetPixel(x, y).R > 0)
                             {
-                                ChunkTiles[x][y][0].Biome = Biomes.River;
-                                ChunkTiles[x][y][0].Terrain = TerrainTypes.Water;
+                                EnsureColumn(x, y, 1)[0].Biome = Biomes.River;
+                                EnsureColumn(x, y, 1)[0].Terrain = TerrainTypes.Water;
                             }
                         }
                     }
@@ -273,13 +272,13 @@ namespace NamelessRogue.Engine.Components.ChunksAndTiles
                         {
                             if (asphaultBitmap.GetPixel(x, y).G > 0)
                             {
-                                ChunkTiles[x][y][0].Biome = Biomes.None;
-                                ChunkTiles[x][y][0].Terrain = TerrainTypes.AsphaultPoor;
+                                EnsureColumn(x, y, 1)[0].Biome = Biomes.None;
+                                EnsureColumn(x, y, 1)[0].Terrain = TerrainTypes.AsphaultPoor;
                             }
                             if (asphaultBitmap.GetPixel(x, y).R > 0)
                             {
-                                ChunkTiles[x][y][0].Biome = Biomes.None;
-                                ChunkTiles[x][y][0].Terrain = TerrainTypes.PaintedAsphault;
+                                EnsureColumn(x, y, 1)[0].Biome = Biomes.None;
+                                EnsureColumn(x, y, 1)[0].Terrain = TerrainTypes.PaintedAsphault;
                             }
                         }
                     }
@@ -294,7 +293,7 @@ namespace NamelessRogue.Engine.Components.ChunksAndTiles
             {
                 for (int y = 0; y < Constants.ChunkSize; y++)
                 {
-                    ChunkTiles[x][y][0] = new Tile(TerrainTypes.Dirt, Biomes.None);
+                    EnsureColumn(x, y, 1)[0] = new Tile(TerrainTypes.Dirt, Biomes.None);
                 }
             }
         }
@@ -343,7 +342,14 @@ namespace NamelessRogue.Engine.Components.ChunksAndTiles
                 return new Tile(TerrainTypes.Nothingness, Biomes.None);
             }
 
-            return ChunkTiles[localX][localY][z];
+            // Lazy Z-layers: a column only materializes the layers that were written to.
+            var column = ChunkTiles[localX][localY];
+            if (column == null || z < 0 || z >= column.Length)
+            {
+                return null;
+            }
+
+            return column[z];
         }
 
         public void Activate()
@@ -352,14 +358,12 @@ namespace NamelessRogue.Engine.Components.ChunksAndTiles
             isActive = true;
             if (!loaded)
             {
+                // Only the X/Y grid is allocated; Z-columns are materialized lazily
+                // (see EnsureColumn), so empty layers cost no RAM.
                 ChunkTiles = new Tile[Constants.ChunkSize][][];
                 for (var index = 0; index < Constants.ChunkSize; index++)
                 {
                     ChunkTiles[index] = new Tile[Constants.ChunkSize][];
-                    for (var jindex = 0; jindex < Constants.ChunkSize; jindex++)
-                    {
-                        ChunkTiles[index][jindex] = new Tile[Constants.ChunkHeight];
-                    }
                 }
 
                 if (!LoadFromDisk(out var deserializedChunk))
@@ -424,9 +428,13 @@ namespace NamelessRogue.Engine.Components.ChunksAndTiles
             {
                 foreach (var arr1 in arr0)
                 {
+                    if (arr1 == null)
+                    {
+                        continue;
+                    }
                     foreach (var tile in arr1)
                     {
-                        if (tile.AnyEntities())
+                        if (tile != null && tile.AnyEntities())
                         {
                             IsAnyEntities = true;
                             return;
@@ -475,12 +483,43 @@ namespace NamelessRogue.Engine.Components.ChunksAndTiles
 
         public void SetTileLocal(int localX, int localY, int z, Tile tile)
         {
-			ChunkTiles[localX][localY][z] = tile;
+			if (z < 0 || z >= Constants.ChunkHeight)
+			{
+				return;
+			}
+			EnsureColumn(localX, localY, z + 1)[z] = tile;
 		}
 
 		public Tile GetTileLocal(int localX, int localY, int z)
 		{
-			return ChunkTiles[localX][localY][z];
+			var column = ChunkTiles[localX][localY];
+			if (column == null || z < 0 || z >= column.Length)
+			{
+				return null;
+			}
+			return column[z];
+		}
+
+		/// <summary>
+		/// Returns the Z-column at (localX, localY), creating it when absent and
+		/// growing it to hold at least <paramref name="minLayers"/> layers. Layers
+		/// that are never written to are never allocated, so surface-only chunks
+		/// stay cheap in RAM.
+		/// </summary>
+		private Tile[] EnsureColumn(int localX, int localY, int minLayers)
+		{
+			var column = ChunkTiles[localX][localY];
+			if (column == null)
+			{
+				column = new Tile[minLayers];
+				ChunkTiles[localX][localY] = column;
+			}
+			else if (column.Length < minLayers)
+			{
+				Array.Resize(ref column, minLayers);
+				ChunkTiles[localX][localY] = column;
+			}
+			return column;
 		}
 
 	}

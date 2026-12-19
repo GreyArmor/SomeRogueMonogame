@@ -307,10 +307,16 @@ namespace NamelessRogue.Engine.UI
             currentTable = leftTable;
         }
 
+        /// <summary>
+        /// Drops the held item entities and empties both tables so stale references from a
+        /// previous session do not survive across screen exits or game loads.
+        /// </summary>
         public void ReleaseTables()
         {
-            rightTable = null;
-            leftTable = null;
+            RightTableEntity = null;
+            LeftTableEntity = null;
+            rightTable?.Clear();
+            leftTable?.Clear();
             currentTable = null;
         }
 
@@ -539,6 +545,19 @@ namespace NamelessRogue.Engine.UI
             {
                 Cash = characterStats.Money;
             }
+        }
+
+        /// <summary>Empties the table and drops the held holder entity reference.</summary>
+        public void Clear()
+        {
+            TableEntity = null;
+            Items.Clear();
+            ItemsNames.Clear();
+            ItemsDescriptions.Clear();
+            ItemsPrices.Clear();
+            ItemIconsIds.Clear();
+            SelectedItem = 0;
+            Cash = 0;
         }
 
         public int SumOfSelectedObjects()

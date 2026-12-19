@@ -17,6 +17,14 @@ public class SerializationContext
     private readonly Stack<Entity> _entityReusePool = new();
     private readonly List<Action> _linkFixups = new();
 
+    // Batched-save scratch: while serializing a save, every entity's component
+    // payload bytes are appended into this one reusable buffer. The FlatSharp
+    // batch serializer copies each slice into the frame payload before the next
+    // batch resets the write position, so a full save allocates this single
+    // doubling buffer here — not a List<byte> (plus its ToArray copy) per entity.
+    internal byte[] PayloadBuffer = new byte[8192];
+    internal int PayloadPosition;
+
     public SerializationContext()
     {
         // Build entity index lookup from current game state
@@ -105,6 +113,38 @@ public class SerializationContext
     }
 
     /// <summary>
+    /// Appends serialized component bytes to the shared payload buffer, growing
+    /// it by doubling when needed. Growth replaces the buffer without touching
+    /// the old instance, so slices handed out for earlier entities in the same
+    /// batch remain valid until <see cref="ResetPayload"/>.
+    /// </summary>
+    internal void AppendPayload(byte[] data)
+    {
+        int required = PayloadPosition + data.Length;
+        if (required > PayloadBuffer.Length)
+        {
+            var grown = new byte[Math.Max(PayloadBuffer.Length << 1, required)];
+            Array.Copy(PayloadBuffer, 0, grown, 0, PayloadPosition);
+            PayloadBuffer = grown;
+        }
+        Array.Copy(data, 0, PayloadBuffer, PayloadPosition, data.Length);
+        PayloadPosition = required;
+    }
+
+    /// <summary>
+    /// Returns the payload slice [start, current position) of the shared buffer
+    /// for the entity whose first byte sits at <paramref name="start"/>.
+    /// </summary>
+    internal Memory<byte> TakePayloadSlice(int start) => PayloadBuffer.AsMemory(start, PayloadPosition - start);
+
+    /// <summary>
+    /// Resets the payload write position for the next batch. The buffer itself
+    /// is retained for reuse; callers must have finished reading previously
+    /// handed-out slices (the frame payload is fully materialized by then).
+    /// </summary>
+    internal void ResetPayload() => PayloadPosition = 0;
+
+    /// <summary>
     /// Clear context state for reuse.
     /// </summary>
     public void Clear()
@@ -112,6 +152,7 @@ public class SerializationContext
         _entityIndexLookup.Clear();
         _deserializedEntities.Clear();
         _linkFixups.Clear();
+        PayloadPosition = 0;
         while (_entityReusePool.Count > 0)
             _entityReusePool.Pop();
     }

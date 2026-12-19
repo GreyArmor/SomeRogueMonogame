@@ -26,6 +26,7 @@ public class CoverageTests
     [InlineData(typeof(Interactable))]           // marker
     [InlineData(typeof(Furniture))]              // marker
     [InlineData(typeof(PhantomEntity))]          // marker
+    [InlineData(typeof(TerrainTemplateMarker))]  // terrain template singleton marker
     [InlineData(typeof(DialogComponent))]        // dialog library id persisted
     [InlineData(typeof(AIControlled))]           // affinity persisted (NPC AI signature)
     [InlineData(typeof(AbilityHolder))]          // ability entity references persisted

@@ -68,7 +68,7 @@ namespace NamelessRogue.Engine.Infrastructure
             components.TryGetValue(component.GetType(), out var componentsOfType);
             if (componentsOfType == null)
             {
-                componentsOfType = new List<IComponent>(new IComponent[defaultCapacity]);
+                componentsOfType = [.. new IComponent[defaultCapacity]];
                 components.Add(component.GetType(), componentsOfType);
             }
 
@@ -173,8 +173,7 @@ namespace NamelessRogue.Engine.Infrastructure
 
 		internal static void ClearGame()
 		{
-            entities.Clear();
-            
+            entities.Clear();            
             systems.Clear();
             components.Clear();
 

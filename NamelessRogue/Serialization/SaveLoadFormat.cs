@@ -125,13 +125,29 @@ public static class SaveLoadFormat
 	{
 		if (compress)
 		{
-			using var buffer = new MemoryStream(payload.Length + 128);
-			using (var gzip = new GZipStream(buffer, CompressionLevel.Optimal, leaveOpen: true))
+			// Stage the gzip output in a pooled buffer: repeated chunk writes
+			// recycle the same few-MB bucket across saves (and stay out of the
+			// large object heap once the pool is warm) rather than allocating a
+			// fresh MemoryStream per frame.
+			var staging = ArrayPool<byte>.Shared.Rent(Math.Max(payload.Length + 128, 1024));
+			try
 			{
-				gzip.Write(payload, 0, payload.Length);
+				using var buffer = new MemoryStream(staging, 0, staging.Length, writable: true, publiclyVisible: true);
+				using (var gzip = new GZipStream(buffer, CompressionLevel.Optimal, leaveOpen: true))
+				{
+					gzip.Write(payload, 0, payload.Length);
+				}
+				var compressedLength = (int)buffer.Length;
+				WriteChunkedFrameHeader(stream, (ulong)payload.Length, (ulong)compressedLength);
+				if (buffer.TryGetBuffer(out var segment) && segment.Array == staging)
+					stream.Write(staging, 0, compressedLength);
+				else
+					buffer.WriteTo(stream); // gzip expanded past the rented bucket; rare
 			}
-			WriteChunkedFrameHeader(stream, (ulong)payload.Length, (ulong)buffer.Length);
-			stream.Write(buffer.GetBuffer(), 0, (int)buffer.Length);
+			finally
+			{
+				ArrayPool<byte>.Shared.Return(staging);
+			}
 		}
 		else
 		{
@@ -149,16 +165,158 @@ public static class SaveLoadFormat
 	}
 
 	/// <summary>
-	/// Reads and validates a chunked game save header. Throws
-	/// InvalidDataException on a bad magic, truncated header, or an
+	/// Opens a chunked game save for streaming iteration: the file stays on disk
+	/// and is seeked frame by frame, each frame decompressed into one reusable
+	/// scratch buffer per pass. Nothing save-sized is ever materialized in
+	/// memory, so load-time allocations stay flat regardless of save size. The
+	/// scratch buffer returns to the pool when the returned reader is disposed.
+	/// Throws InvalidDataException on a bad magic, truncated header, or an
 	/// unsupported payload version (e.g. single-payload saves).
 	/// </summary>
-	public static ChunkedHeaderInfo ReadChunkedHeader(FileStream stream)
+	public static ChunkedSaveReader OpenChunkedSave(string path)
 	{
-		var header = new byte[ChunkedHeaderSize];
-		ReadExactly(stream, header, ChunkedHeaderSize);
+		if (!File.Exists(path))
+			throw new InvalidDataException($"Not a valid .nrws save file: {path}");
 
-		var magic = Encoding.ASCII.GetString(header, 0, 4);
+		var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+		try
+		{
+			if (fs.Length > int.MaxValue)
+				throw new InvalidDataException($"Save file too large: {path}");
+
+			var length = (int)fs.Length;
+			if (length < ChunkedHeaderSize)
+				throw new InvalidDataException($"Invalid .nrws file: header too short: {path}");
+
+			Span<byte> header = stackalloc byte[ChunkedHeaderSize];
+			ReadExactly(fs, header);
+			var headerInfo = ParseChunkedHeader(header);
+			return new ChunkedSaveReader(fs, headerInfo, length);
+		}
+		catch
+		{
+			fs.Dispose();
+			throw;
+		}
+	}
+
+	/// <summary>
+	/// Streaming handle over an opened chunked save file. Frames returned by
+	/// <see cref="TryReadFrame"/> are views into a reusable scratch buffer and
+	/// stay valid only until the next call.
+	/// </summary>
+	public sealed class ChunkedSaveReader : IDisposable
+	{
+		private readonly FileStream _stream;
+		private byte[] _frameScratch;
+		private byte[] _uncompressedFrame;
+		private long _frameCursor;
+		private readonly long _length;
+		private bool _disposed;
+
+		internal ChunkedSaveReader(FileStream stream, ChunkedHeaderInfo header, long length)
+		{
+			_stream = stream;
+			_length = length;
+			_frameCursor = ChunkedHeaderSize;
+			Header = header;
+		}
+
+		/// <summary>Seed, turn, and compression flag from the file header.</summary>
+		public ChunkedHeaderInfo Header { get; }
+
+		/// <summary>World seed from the file header.</summary>
+		public int Seed => Header.Seed;
+
+		/// <summary>Turn counter from the file header.</summary>
+		public int Turn => Header.Turn;
+
+		/// <summary>True when frames are gzip-compressed.</summary>
+		public bool Compressed => Header.Compressed;
+
+		/// <summary>
+		/// Reads the next frame, decompressing it into the reusable scratch
+		/// buffer. Returns false at the clean end of the frame stream. The
+		/// returned memory is valid only until the next call to this method.
+		/// Writable so Progressive parsers can materialize byte-vector fields.
+		/// </summary>
+		public bool TryReadFrame(out Memory<byte> payload)
+		{
+			payload = default;
+
+			var remaining = _length - _frameCursor;
+			if (remaining == 0)
+				return false; // clean end of frames
+			if (remaining < FrameHeaderSize)
+				throw new InvalidDataException("Invalid .nrws file: truncated frame header");
+
+			Span<byte> header = stackalloc byte[FrameHeaderSize];
+			_stream.Seek(_frameCursor, SeekOrigin.Begin);
+			ReadExactly(_stream, header);
+			var uncompressedSize = BinaryPrimitives.ReadUInt64BigEndian(header.Slice(0, 8));
+			var compressedSize = BinaryPrimitives.ReadUInt64BigEndian(header.Slice(8, 8));
+			if (uncompressedSize > (ulong)int.MaxValue || compressedSize > (ulong)int.MaxValue)
+				throw new InvalidDataException("Invalid .nrws file: frame size out of range");
+
+			var compressed = (int)compressedSize;
+			var payloadOffset = _frameCursor + FrameHeaderSize;
+			if (payloadOffset + compressed > _length)
+				throw new InvalidDataException("Invalid .nrws file: truncated frame");
+			_frameCursor = payloadOffset + compressed;
+
+			if (!Compressed)
+			{
+				// Uncompressed frames store the payload directly on disk. Copy
+				// it into a freshly rented buffer so the returned view survives
+				// until the next call; the previous copy is recycled here.
+				var previous = _uncompressedFrame;
+				_uncompressedFrame = ArrayPool<byte>.Shared.Rent(Math.Max(compressed, 1024));
+				if (previous != null) ArrayPool<byte>.Shared.Return(previous);
+
+				_stream.Seek(payloadOffset, SeekOrigin.Begin);
+				ReadExactly(_stream, _uncompressedFrame.AsSpan(0, compressed));
+				payload = _uncompressedFrame.AsMemory(0, compressed);
+				return true;
+			}
+
+			var uncompressed = (int)uncompressedSize;
+			if (_frameScratch == null || uncompressed > _frameScratch.Length)
+			{
+				if (_frameScratch != null) ArrayPool<byte>.Shared.Return(_frameScratch);
+				_frameScratch = ArrayPool<byte>.Shared.Rent(Math.Max(uncompressed, 1 << 16));
+			}
+
+			_stream.Seek(payloadOffset, SeekOrigin.Begin);
+			using var gzip = new GZipStream(_stream, CompressionMode.Decompress, leaveOpen: true);
+			ReadExactly(gzip, _frameScratch, uncompressed);
+			payload = _frameScratch.AsMemory(0, uncompressed);
+			return true;
+		}
+
+		/// <summary>Repositions the reader to the first frame, just past the file header.</summary>
+		public void Rewind() => _frameCursor = ChunkedHeaderSize;
+
+		public void Dispose()
+		{
+			if (_disposed) return;
+			_disposed = true;
+			if (_frameScratch != null)
+			{
+				ArrayPool<byte>.Shared.Return(_frameScratch);
+				_frameScratch = null;
+			}
+			if (_uncompressedFrame != null)
+			{
+				ArrayPool<byte>.Shared.Return(_uncompressedFrame);
+				_uncompressedFrame = null;
+			}
+			_stream.Dispose();
+		}
+	}
+
+	private static ChunkedHeaderInfo ParseChunkedHeader(ReadOnlySpan<byte> header)
+	{
+		var magic = Encoding.ASCII.GetString(header.Slice(0, 4).ToArray());
 		if (magic != Magic)
 			throw new InvalidDataException($"Invalid .nrws file: bad magic '{magic}'");
 
@@ -169,74 +327,9 @@ public static class SaveLoadFormat
 		if (payloadVersion != ChunkedPayloadVersion)
 			throw new InvalidDataException($"Unsupported .nrws payload version {payloadVersion}; expected chunked format (version {ChunkedPayloadVersion}). Schema version {schemaVersion}.");
 
-		var seed = BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(8));
-		var turn = BinaryPrimitives.ReadInt32BigEndian(header.AsSpan(12));
+		var seed = BinaryPrimitives.ReadInt32BigEndian(header.Slice(8));
+		var turn = BinaryPrimitives.ReadInt32BigEndian(header.Slice(12));
 		return new ChunkedHeaderInfo(seed, turn, compressed);
-	}
-
-	/// <summary>
-	/// Reads the next chunked game save frame and decompresses it into an
-	/// exact-length buffer. Returns null at the clean end of the frame stream.
-	/// </summary>
-	public static byte[] ReadChunkedFrame(FileStream stream, bool compress)
-	{
-		var frameHeader = new byte[FrameHeaderSize];
-		var read = 0;
-		while (read < FrameHeaderSize)
-		{
-			var got = stream.Read(frameHeader, read, FrameHeaderSize - read);
-			if (got == 0)
-				break;
-			read += got;
-		}
-		if (read == 0)
-			return null; // clean end of frames
-		if (read < FrameHeaderSize)
-			throw new InvalidDataException("Invalid .nrws file: truncated frame header");
-
-		var uncompressedSize = BinaryPrimitives.ReadUInt64BigEndian(frameHeader.AsSpan(0));
-		var compressedSize = BinaryPrimitives.ReadUInt64BigEndian(frameHeader.AsSpan(8));
-		if (uncompressedSize > (ulong)int.MaxValue || compressedSize > (ulong)int.MaxValue)
-			throw new InvalidDataException("Invalid .nrws file: frame size out of range");
-
-		var uncompressed = (int)uncompressedSize;
-		var output = new byte[uncompressed];
-		if (!compress)
-		{
-			ReadExactly(stream, output, uncompressed);
-			return output;
-		}
-
-		var compressedBuffer = ArrayPool<byte>.Shared.Rent((int)compressedSize);
-		try
-		{
-			ReadExactly(stream, compressedBuffer, (int)compressedSize);
-			using var gzip = new GZipStream(new MemoryStream(compressedBuffer, 0, (int)compressedSize), CompressionMode.Decompress);
-			var written = 0;
-			while (written < uncompressed)
-			{
-				var got = gzip.Read(output, written, uncompressed - written);
-				if (got == 0)
-					break;
-				written += got;
-			}
-			if (written != uncompressed)
-				throw new InvalidDataException("Invalid .nrws file: gzip stream ended early");
-		}
-		finally
-		{
-			ArrayPool<byte>.Shared.Return(compressedBuffer);
-		}
-		return output;
-	}
-
-	/// <summary>
-	/// Repositions the stream to the first frame of a chunked game save,
-	/// just past the file header.
-	/// </summary>
-	public static void RewindChunkedFrames(FileStream stream)
-	{
-		stream.Seek(ChunkedHeaderSize, SeekOrigin.Begin);
 	}
 
 	private static void ReadExactly(Stream stream, byte[] buffer, int count)
@@ -245,6 +338,18 @@ public static class SaveLoadFormat
 		while (read < count)
 		{
 			var got = stream.Read(buffer, read, count - read);
+			if (got == 0)
+				throw new InvalidDataException("Invalid .nrws file: unexpected end of file");
+			read += got;
+		}
+	}
+
+	private static void ReadExactly(Stream stream, Span<byte> buffer)
+	{
+		var read = 0;
+		while (read < buffer.Length)
+		{
+			var got = stream.Read(buffer.Slice(read));
 			if (got == 0)
 				throw new InvalidDataException("Invalid .nrws file: unexpected end of file");
 			read += got;

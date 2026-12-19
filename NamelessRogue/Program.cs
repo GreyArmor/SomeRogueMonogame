@@ -29,7 +29,8 @@ namespace NamelessRogue
         [STAThread]
         static void Main()
         {
-            //SerializationCodeGenerator.GenerateStorages(typeof(NamelessRogue.Engine.Generation.World.WorldTemplate));
+            //var ids = SaveManager.ListEntityIdsFromSave("Saves\\test");
+            //var entity = SaveManager.LoadEntityFromSave("Saves\\test", ids[0]);
             //return;
             using (var game = new NamelessGame())
             {

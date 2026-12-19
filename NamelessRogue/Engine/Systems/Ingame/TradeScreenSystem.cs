@@ -59,6 +59,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
 
             while (namelessGame.Commander.DequeueCommand(out EndTradeCommand command))
             {
+                UIContainer.Instance.TradeScreen.ReleaseTables();
                 namelessGame.ContextToSwitch = ContextFactory.GetIngameContext(namelessGame);
             }
         }

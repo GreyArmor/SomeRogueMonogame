@@ -115,9 +115,9 @@ namespace NamelessRogue.Engine.Factories
                 var renderingSystem = new RenderingSystem(game.GetSettings());
                 var uiSystem = new UIRenderSystem(game);     
 
-                IngameContext = new GameContext(systems.ToList(), new List<ISystem>() { renderingSystem, uiSystem, new HudElementsRenderingSystem(game.Settings) }, UIContainer.Instance.HudScreen, "InGame");
+                IngameContextMenu = new GameContext(systems.ToList(), new List<ISystem>() { renderingSystem, uiSystem, new HudElementsRenderingSystem(game.Settings) }, UIContainer.Instance.HudScreen, "InGame");
 
-                return IngameContext;
+                return IngameContextMenu;
             }
         }
 
@@ -406,7 +406,9 @@ namespace NamelessRogue.Engine.Factories
         internal static void ReleaseAllContexts(NamelessGame game)
         {
             IngameContext = null;
+            IngameContextMenu = null;
             inventoryContext = null;
+            abilityScreenContext = null;
             mainMenuContext = null;
             pickUpContext = null;
             WorldBoardContext = null;
@@ -415,8 +417,19 @@ namespace NamelessRogue.Engine.Factories
             editorCharacterContext  = null;
             editorItemContext = null;
             editorsPickerContext = null;
+            EditorDialogContext = null;
+            EditorQuestContext = null;
             worldGenContext = null;
+            worldGenerationProgressContext = null;
+            newGamePickWorldContext = null;
+            characterCreationScreenContext = null;
+            newGameGenerationProgressContext = null;
             DialogContext = null;
+            PickupItemsDialogContext = null;
+            TradeScreenContext = null;
+            OptionsScreenContext = null;
+            CharacterStatsScreenContext = null;
+            editorLocationContext = null;
 
         }
         private static GameContext EditorDialogContext;

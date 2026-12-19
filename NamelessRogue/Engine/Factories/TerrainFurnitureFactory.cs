@@ -25,6 +25,31 @@ namespace NamelessRogue.Engine.Factories
     {
         private static Dictionary<string, Entity> FurnitureDictionary = new Dictionary<string,Entity>();
         private static Dictionary<string, Entity> AnimatedFurnitureDictionary = new Dictionary<string, Entity>();
+
+        /// <summary>Number of registered templates; used for diagnostics and tests.</summary>
+        public static int TemplateCount => FurnitureDictionary.Count + AnimatedFurnitureDictionary.Count;
+
+        /// <summary>
+        /// Drops every template reference. The template entities themselves become garbage
+        /// along with the entity registry they were registered in.
+        /// </summary>
+        public static void ClearTemplates()
+        {
+            FurnitureDictionary.Clear();
+            AnimatedFurnitureDictionary.Clear();
+        }
+
+        /// <summary>
+        /// Drops stale template references and recreates templates against the current
+        /// entity registry. Call once per load, after the registry has been cleared —
+        /// templates from a previous session are no longer valid entities.
+        /// </summary>
+        public static void Rebuild(NamelessGame game)
+        {
+            ClearTemplates();
+            CreateFurnitureEntities(game);
+        }
+
         //we return and assign every furniture as a singleton object for terrain generation, then when interacted with we should create a clone
         //because it becomes a unique entity in our world
         public static Entity GetFurniture(string id, bool createClone = false)
@@ -51,6 +76,13 @@ namespace NamelessRogue.Engine.Factories
         }
         public static void CreateFurnitureEntities(NamelessGame game)
         {
+            // Templates are process-wide singletons; a second creation pass would throw on
+            // duplicate dictionary keys. Use Rebuild() to recreate them after the entity
+            // registry has been cleared.
+            if (TemplateCount > 0)
+            {
+                return;
+            }
 
             Entity _addFurniture(string id, string descriptionName, bool occupiesTile, bool blocksVision)
             {
@@ -69,6 +101,7 @@ namespace NamelessRogue.Engine.Factories
                 }
                 entity.AddComponent(new Furniture());
                 entity.AddComponent(new PhantomEntity());
+                entity.AddComponent(new TerrainTemplateMarker());
                 FurnitureDictionary.Add(id, entity);
                 return entity;
             }
@@ -87,6 +120,7 @@ namespace NamelessRogue.Engine.Factories
                     entity.AddComponent(new BlocksVision());
                 }
                 entity.AddComponent(new Furniture());
+                entity.AddComponent(new TerrainTemplateMarker());
                 entity.AddComponent(new AnimatedSpriteObject(SpriteLibrary.SpriteIdToPath[id], true));
                 AnimatedFurnitureDictionary.Add(id, entity);
                 return entity;

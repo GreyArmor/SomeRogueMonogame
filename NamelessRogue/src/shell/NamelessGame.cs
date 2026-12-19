@@ -459,7 +459,8 @@ namespace NamelessRogue.shell
             {
                 for (int z = 0; z < Constants.ChunkHeight; z++)
                 {
-                    var tile = realityBubbleChunk.Value.ChunkTiles[0][0][z];
+                    var column = realityBubbleChunk.Value.ChunkTiles?[0]?[0];
+                    var tile = column != null && z < column.Length ? column[z] : null;
                     if (tile != null)
                     {
                         Commander.EnqueueCommand(new UpdateVisualChunkCommand(new Engine.Utility.Vector3Int(realityBubbleChunk.Key.X, realityBubbleChunk.Key.Y, z)));
@@ -597,21 +598,42 @@ namespace NamelessRogue.shell
 				// but the shell still holds pre-load references; rebind them now.
 				RestoreEntityReferences();
 
+				// Terrain templates were cleared together with the old registry; recreate them
+				// against the fresh one so world generation can clone new instances. The
+				// pathfinder and macro navigator still reference the previous session's world
+				// graph — rebind both to the loaded world. Saves without a usable world
+				// (null entity, or missing map/chunks) skip the binding instead of crashing.
+				TerrainFurnitureFactory.Rebuild(this);
+				var chunks = GetEntityByComponentClass<WorldTemplate>().GetComponentOfType<WorldTemplate>().WorldMap.Chunks;
+				if (chunks != null)
+				{
+					PathfindingController = new PathfindingController(this, WorldProvider);
+					MacroNavigator = new MacroNavigator(this);
+				}
+
+				// Screens may still hold item entities from the old session.
+				UIContainer.Instance?.TradeScreen?.ReleaseTables();
+				UIContainer.Instance?.PickOptionDialogScreen?.Options?.Clear();
+
 				ContextToSwitch = ContextFactory.GetIngameContext(this);
 
                 ChunkManagementSystem chunkManagementSystem = new ChunkManagementSystem();
                 //initialize reality bubble
                 chunkManagementSystem.Update(new GameTime(), this);
 
-                var realChunks = WorldProvider.GetRealityBubbleChunks();
-                foreach (var realityBubbleChunk in realChunks)
+                if (chunks != null)
                 {
-                    for (int z = 0; z < Constants.ChunkHeight; z++)
+                    var realChunks = WorldProvider.GetRealityBubbleChunks();
+                    foreach (var realityBubbleChunk in realChunks)
                     {
-                        var tile = realityBubbleChunk.Value.ChunkTiles[0][0][z];
-                        if (tile != null)
+                        for (int z = 0; z < Constants.ChunkHeight; z++)
                         {
-                            Commander.EnqueueCommand(new UpdateVisualChunkCommand(new Engine.Utility.Vector3Int(realityBubbleChunk.Key.X, realityBubbleChunk.Key.Y, z)));
+                            var column = realityBubbleChunk.Value.ChunkTiles?[0]?[0];
+                            var tile = column != null && z < column.Length ? column[z] : null;
+                            if (tile != null)
+                            {
+                                Commander.EnqueueCommand(new UpdateVisualChunkCommand(new Engine.Utility.Vector3Int(realityBubbleChunk.Key.X, realityBubbleChunk.Key.Y, z)));
+                            }
                         }
                     }
                 }

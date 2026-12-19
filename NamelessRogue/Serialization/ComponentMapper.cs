@@ -793,6 +793,8 @@ public static class ComponentMapper
             || componentType == typeof(NamelessRogue.Engine.Components.Interaction.AbilityComponent)
             || componentType == typeof(NamelessRogue.Engine.Components.Environment.Furniture)
             || componentType == typeof(NamelessRogue.Engine.Components.Environment.PhantomEntity)
+            // Distinguishes terrain template singletons from cloned world copies; presence only.
+            || componentType == typeof(NamelessRogue.Engine.Components.Environment.TerrainTemplateMarker)
             || componentType == typeof(NamelessRogue.Engine.Components.AI.NonPlayerCharacter.HostileTurretAI)
             || componentType == typeof(NamelessRogue.Engine.Components.AI.NonPlayerCharacter.FollowPlayerAi)
             || componentType == typeof(NamelessRogue.Engine.Components.AI.NonPlayerCharacter.FollowShootPlayerAi)

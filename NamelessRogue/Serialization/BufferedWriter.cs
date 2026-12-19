@@ -10,38 +10,53 @@ namespace NamelessRogue.Serialization;
 /// padding — observed on chunk-heavy tables with sparse 3D layers), which made the old
 /// GetMaxSize-then-Write pattern throw BufferTooSmallException on larger saves. GetMaxSize is
 /// used only as an initial capacity hint; the writer grows on demand if it under-reports.
+/// The working buffer is rented from ArrayPool.Shared, so after pool warm-up a Write costs
+/// only the exact-size result copy — repeated autosaves no longer churn tens of KB of
+/// transient heap per serialized component.
 /// </summary>
 internal static class BufferedWriter
 {
     public static byte[] Write<T>(ISerializer<T> serializer, T table) where T : class
     {
-        var maxSize = serializer.GetMaxSize(table);
-        // Add significant overhead (20%) to handle alignment padding and GetMaxSize under-reporting
-        // For large tables, alignment padding can add significant overhead
-        int bufferWithOverhead = (int)Math.Min((long)maxSize + (maxSize / 5) + 65536, int.MaxValue / 2);
-        int initialCapacity = Math.Max(1024, bufferWithOverhead);
-        var writer = new GrowingBuffer(initialCapacity);
-        serializer.Write(writer, table);
-        return writer.ToArray();
+        var writer = new PooledBufferWriter(serializer.GetMaxSize(table));
+        try
+        {
+            serializer.Write(writer, table);
+            return writer.ToArray();
+        }
+        finally
+        {
+            writer.Dispose();
+        }
     }
 
     public static byte[] Write(FlatSharp.ISerializer serializer, object table)
     {
-        var maxSize = serializer.GetMaxSize(table);
-        // Add significant overhead (20%) to handle alignment padding and GetMaxSize under-reporting
-        int bufferWithOverhead = (int)Math.Min((long)maxSize + (maxSize / 5) + 65536, int.MaxValue / 2);
-        int initialCapacity = Math.Max(1024, bufferWithOverhead);
-        var writer = new GrowingBuffer(initialCapacity);
-        serializer.Write(writer, table);
-        return writer.ToArray();
+        var writer = new PooledBufferWriter(serializer.GetMaxSize(table));
+        try
+        {
+            serializer.Write(writer, table);
+            return writer.ToArray();
+        }
+        finally
+        {
+            writer.Dispose();
+        }
     }
 
-    private sealed class GrowingBuffer : IBufferWriter<byte>
+    private sealed class PooledBufferWriter : IBufferWriter<byte>, IDisposable
     {
         private byte[] _buffer;
         private int _length;
 
-        public GrowingBuffer(int initialCapacity) => _buffer = new byte[Math.Max(initialCapacity, 1024)];
+        public PooledBufferWriter(int maxSizeHint)
+        {
+            // GetMaxSize is only a hint. Seed close to it (the pool rounds up to its
+            // buckets) so large tables don't grow mid-write, but never let small
+            // component tables seed tens of KB the old fixed overhead used to.
+            var seed = Math.Min(Math.Max(maxSizeHint + (maxSizeHint >> 2) + 512, 1024), 1 << 22);
+            _buffer = ArrayPool<byte>.Shared.Rent(seed);
+        }
 
         public void Advance(int count) => _length += count;
 
@@ -59,22 +74,28 @@ internal static class BufferedWriter
 
         private void Ensure(int sizeHint)
         {
-            // Ensure we always have a substantial amount of buffer space available.
-            // FlatSharp writes at offsets within the span without necessarily calling GetSpan 
-            // between writes, so we need a large buffer to handle multiple writes before the span
-            // position moves. Use the larger of: sizeHint or 128KB to handle alignment padding
-            // and nested structures with many string arrays.
-            int minRequired = Math.Max(sizeHint, 131072); // 128KB minimum
-            int requiredCapacity = _length + minRequired;
-
+            // Grow by doubling so even badly under-reported sizes amortize to O(1)
+            // reallocations. A modest headroom keeps FlatSharp's multi-write bursts
+            // from triggering a grow between adjacent writes.
+            int requiredCapacity = _length + Math.Max(sizeHint, 1024);
             if (requiredCapacity > _buffer.Length)
             {
-                // Grow by 50% plus the required space to amortize allocation cost
-                int newCapacity = Math.Max(_buffer.Length + (_buffer.Length >> 1), requiredCapacity);
-                Array.Resize(ref _buffer, newCapacity);
+                var grown = ArrayPool<byte>.Shared.Rent(Math.Max(_buffer.Length << 1, requiredCapacity));
+                Array.Copy(_buffer, 0, grown, 0, _length);
+                ArrayPool<byte>.Shared.Return(_buffer);
+                _buffer = grown;
             }
         }
 
         public byte[] ToArray() => _buffer.AsSpan(0, _length).ToArray();
+
+        public void Dispose()
+        {
+            if (_buffer != null)
+            {
+                ArrayPool<byte>.Shared.Return(_buffer);
+                _buffer = null;
+            }
+        }
     }
 }

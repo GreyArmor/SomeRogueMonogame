@@ -1,4 +1,5 @@
 ﻿using Microsoft.Xna.Framework;
+using NamelessRogue.Engine.Components;
 using NamelessRogue.Engine.Generation;
 using NamelessRogue.Engine.Generation.World;
 using NamelessRogue.Engine.Generation.World.BoardPieces;
@@ -37,11 +38,13 @@ namespace NamelessRogue.Engine.Serialization
 		}
 
         /// <summary>
-        /// Maximum payload size in bytes of a single chunk frame written by
-        /// SaveGame. Batching keeps the serialization buffer bounded so
-        /// low-RAM machines never materialize the whole save at once.
+        /// Target payload size in bytes of a single chunk frame written by
+        /// SaveGame. Entity batch sizes adapt toward this target, keeping the
+        /// serialization buffer, gzip staging buffer, and disk write bounded
+        /// to a few MB regardless of total save size, so low-RAM machines
+        /// never materialize the whole save at once.
         /// </summary>
-        public const long ChunkSizeBytes = 500L * 1024 * 1024;
+        public const long ChunkSizeBytes = 4L * 1024 * 1024;
 
         private const int InitialEntityBatchSize = 256;
         private const int MaxEntityBatchSize = 8192;
@@ -83,6 +86,9 @@ namespace NamelessRogue.Engine.Serialization
         private static int WriteChunk(FileStream stream, List<SerializedEntity> batch, SerializationContext context, int batchSize)
         {
             var data = ComponentSerializer.SerializeEntityBatch(batch, context);
+            // The frame payload is fully materialized, so the shared component
+            // payload buffer can be recycled for the next batch.
+            context.ResetPayload();
             SaveLoadFormat.WriteChunkedFrame(stream, data, compress: true);
             batch.Clear();
 
@@ -94,51 +100,156 @@ namespace NamelessRogue.Engine.Serialization
         }
 
         /// <summary>
-        /// Loads a full game instance from a .nrws file. Frames are parsed one
-        /// at a time through pooled buffers that are released after each frame,
-        /// so peak memory stays near one chunk regardless of save size. The
-        /// first pass registers every entity (so cross-entity references
-        /// resolve by Guid), the second pass attaches components.
+        /// Loads a full game instance from a .nrws file. The file is streamed
+        /// frame by frame from disk; each pass decompresses into one reusable
+        /// scratch buffer, so allocations stay flat regardless of save size.
+        /// Entities are registered before components are attached (two-pass
+        /// load for cross-entity references).
         /// </summary>
         public static GameInstance LoadGame(string path)
         {
             if (string.IsNullOrWhiteSpace(path))
                 throw new ArgumentException("Path must not be null or empty", nameof(path));
-            if (!SaveLoadFormat.IsValidSaveFile(path))
-                throw new InvalidDataException($"Not a valid .nrws save file: {path}");
+            return LoadSave(path);
+        }
 
-            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-            var header = SaveLoadFormat.ReadChunkedHeader(stream);
+        private static GameInstance LoadSave(string path)
+        {
+            using var reader = SaveLoadFormat.OpenChunkedSave(path);
             var context = new SerializationContext();
 
             // Pass 1: register all entities so Guid references resolve regardless of frame order.
-            while (true)
-            {
-                var payload = SaveLoadFormat.ReadChunkedFrame(stream, header.Compressed);
-                if (payload == null) break;
+            while (reader.TryReadFrame(out var payload))
                 ComponentSerializer.RegisterEntitiesInFrame(payload, context);
-            }
 
             // Pass 2: attach saved components now that every entity exists.
-            SaveLoadFormat.RewindChunkedFrames(stream);
-            while (true)
-            {
-                var payload = SaveLoadFormat.ReadChunkedFrame(stream, header.Compressed);
-                if (payload == null) break;
+            reader.Rewind();
+            while (reader.TryReadFrame(out var payload))
                 ComponentSerializer.AttachComponentsInFrame(payload, context);
-            }
 
             // Resolve deferred cross-entity links once everything is in place.
             context.RunLinkFixups();
 
-            return new GameInstance(header.Seed)
+            return new GameInstance(reader.Seed)
             {
-                Turn = header.Turn
+                Turn = reader.Turn
             };
         }
-        
 
-        /// <summary>
+		// ----------------------------------------------------------------
+		// Test / debug helpers
+		// ----------------------------------------------------------------
+
+		/// <summary>
+		/// Test/debug helper: loads a full game save and returns the entity with
+		/// the given id, with all its components attached and cross-entity
+		/// references resolved (same two-pass load as <see cref="LoadGame"/>).
+		/// Like LoadGame, this registers entities into the global static entity
+		/// registry — debug-only; do not call mid-session without clearing game
+		/// state first.
+		/// </summary>
+		/// <exception cref="InvalidOperationException">The save file contains no entity with this id.</exception>
+		public static Entity LoadEntityFromSave(string path, Guid entityId)
+		{
+			if (string.IsNullOrWhiteSpace(path))
+				throw new ArgumentException("Path must not be null or empty", nameof(path));
+			LoadSave(path);
+
+			var entity = EntityInfrastructureManager.GetEntity(entityId);
+			if (entity == null)
+				throw new InvalidOperationException($"Entity {entityId} not found in save file: {path}");
+			return entity;
+		}
+
+		/// <summary>
+		/// Test/debug helper: deserializes a single component of the given entity
+		/// from a save file. The component is not attached to any entity and the
+		/// global entity registry is untouched, so this is safe to call at any time.
+		/// </summary>
+		/// <exception cref="InvalidOperationException">The entity or component type was not found in the save.</exception>
+		public static IComponent LoadComponentFromSave(string path, Guid entityId, Type componentType)
+		{
+			if (string.IsNullOrWhiteSpace(path))
+				throw new ArgumentException("Path must not be null or empty", nameof(path));
+			if (componentType == null)
+				throw new ArgumentNullException(nameof(componentType));
+			if (!SaveLoadFormat.IsValidSaveFile(path))
+				throw new InvalidDataException($"Not a valid .nrws save file: {path}");
+
+			var componentTypeEnum = ComponentTypeRegistry.GetForType(componentType);
+			if (componentTypeEnum == ComponentType.None)
+				throw new ArgumentException($"Component type {componentType.Name} is not serializable.", nameof(componentType));
+			var typeHash = ComponentTypeRegistry.GetHash(componentTypeEnum);
+
+			using var reader = SaveLoadFormat.OpenChunkedSave(path);
+
+			// Locate the target entity in any frame. The matched entity keeps
+			// zero-copy views into the reader's scratch buffer, which stays valid
+			// because no further frames are read after the match.
+			SerializedEntity target = null;
+			while (target == null && reader.TryReadFrame(out var payload))
+			{
+				foreach (var serializedEntity in ComponentSerializer.EnumerateFrameEntities(payload))
+				{
+					var id = ComponentSerializer.UlongsToGuid(serializedEntity.EntityIdLow, serializedEntity.EntityIdHigh);
+					if (id == entityId)
+					{
+						target = serializedEntity;
+						break;
+					}
+				}
+			}
+
+			if (target == null)
+				throw new InvalidOperationException($"Entity {entityId} not found in save file: {path}");
+
+			for (int i = 0; i < target.Components.Count; i++)
+			{
+				if (target.Components[i].TypeHash != typeHash)
+					continue;
+
+				var data = ComponentSerializer.GetComponentData(target, i);
+				var component = ComponentMapper.DeserializeComponent(data, componentType, new SerializationContext());
+				if (component is IComponent typed)
+					return typed;
+				throw new InvalidOperationException($"Component of type {componentType.Name} in entity {entityId} did not deserialize to IComponent.");
+			}
+
+			throw new InvalidOperationException($"Entity {entityId} in save file {path} has no component of type {componentType.Name}.");
+		}
+
+		/// <summary>
+		/// Generic convenience overload of <see cref="LoadComponentFromSave(string, Guid, Type)"/>.
+		/// </summary>
+		public static T LoadComponentFromSave<T>(string path, Guid entityId) where T : IComponent
+		{
+			return (T)LoadComponentFromSave(path, entityId, typeof(T));
+		}
+
+		/// <summary>
+		/// Test/debug helper: lists the ids of every entity stored in the save
+		/// file, in save order. Does not load any component data.
+		/// </summary>
+		public static List<Guid> ListEntityIdsFromSave(string path)
+		{
+			if (string.IsNullOrWhiteSpace(path))
+				throw new ArgumentException("Path must not be null or empty", nameof(path));
+			if (!SaveLoadFormat.IsValidSaveFile(path))
+				throw new InvalidDataException($"Not a valid .nrws save file: {path}");
+
+			var ids = new List<Guid>();
+			using var reader = SaveLoadFormat.OpenChunkedSave(path);
+			while (reader.TryReadFrame(out var payload))
+			{
+				foreach (var serializedEntity in ComponentSerializer.EnumerateFrameEntities(payload))
+				{
+					ids.Add(ComponentSerializer.UlongsToGuid(serializedEntity.EntityIdLow, serializedEntity.EntityIdHigh));
+				}
+			}
+			return ids;
+		}
+
+		/// <summary>
         /// Saves a single chunk to disk as an individual .nrws file.
         /// </summary>
         public static void SaveChunk(string directory, NamelessRogue.Engine.Components.ChunksAndTiles.Chunk chunk, string fileName)

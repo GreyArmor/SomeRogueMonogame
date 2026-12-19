@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using NamelessRogue.Engine.Components;
@@ -5,9 +7,12 @@ using NamelessRogue.Engine.Components.Interaction;
 using NamelessRogue.Engine.Components.ItemComponents;
 using NamelessRogue.Engine.Components.Rendering;
 using NamelessRogue.Engine.Components.Stats;
+using NamelessRogue.Engine.Generation;
 using NamelessRogue.Engine.Infrastructure;
+using NamelessRogue.Engine.Serialization;
 using NamelessRogue.Serialization;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace SerializationCoverage.Tests;
 
@@ -18,6 +23,13 @@ namespace SerializationCoverage.Tests;
 /// </summary>
 public class InventorySerializationTests
 {
+    private readonly ITestOutputHelper _output;
+
+    public InventorySerializationTests(ITestOutputHelper output)
+    {
+        _output = output;
+    }
+
     [Fact]
     public void ItemsHolder_RoundTripsItemReferences()
     {
@@ -102,6 +114,7 @@ public class InventorySerializationTests
     [Fact]
     public void FullGameRoundTrip_RestoresInventoryAndItemStats()
     {
+        var savePath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + SaveManager.SaveExtension);
         ClearGame();
         try
         {
@@ -118,11 +131,11 @@ public class InventorySerializationTests
             var playerId = player.Id;
             var itemId = item.Id;
 
-            var saveData = ComponentSerializer.SerializeGameInstance(null, new SerializationContext());
+            SaveManager.SaveGame(savePath, new GameInstance(1234) { Turn = 5 });
 
-            // Simulate a fresh load: drop every entity and rebuild from the payload.
+            // Simulate a fresh load: drop every entity and rebuild from the save file.
             ClearGame();
-            ComponentSerializer.DeserializeGameInstance(saveData, new SerializationContext());
+            SaveManager.LoadGame(savePath);
 
             var restoredPlayer = EntityInfrastructureManager.GetEntity(playerId);
             Assert.NotNull(restoredPlayer);
@@ -139,7 +152,58 @@ public class InventorySerializationTests
         finally
         {
             ClearGame();
+            if (File.Exists(savePath)) File.Delete(savePath);
         }
+    }
+
+    /// <summary>
+    /// Allocation probe for the chunked save pipeline: component payloads append into one
+    /// reusable buffer, gzip output stages through a pooled buffer, and loading streams
+    /// frames from disk into a single scratch buffer. A full save + load cycle therefore
+    /// must not grow with save size — the guard below catches a reintroduced
+    /// whole-file or per-frame fresh-allocation pattern.
+    /// </summary>
+    [Fact]
+    public void FullGameRoundTrip_AllocationProbe()
+    {
+        const int entityCount = 2000;
+        var savePath = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + SaveManager.SaveExtension);
+        ClearGame();
+        try
+        {
+            for (var i = 0; i < entityCount; i++)
+            {
+                var entity = new Entity();
+                entity.AddComponent(new Item(ItemType.Misc, 1f, 1, ItemQuality.Normal, 1, 1, "alloc-probe"));
+            }
+
+            var saveAllocated = MeasureAllocatedBytes(() => SaveManager.SaveGame(savePath, new GameInstance(1234) { Turn = 5 }));
+
+            ClearGame();
+            var loadAllocated = MeasureAllocatedBytes(() => SaveManager.LoadGame(savePath));
+
+            _output.WriteLine($"Saved {entityCount} entities: {saveAllocated / 1024.0:N0} KiB allocated");
+            _output.WriteLine($"Loaded {entityCount} entities: {loadAllocated / 1024.0:N0} KiB allocated");
+
+            const long guardBytes = 256L * 1024 * 1024;
+            Assert.True(saveAllocated < guardBytes, $"Save allocated {saveAllocated / 1024.0:N0} KiB (guard: {guardBytes / 1024} KiB)");
+            Assert.True(loadAllocated < guardBytes, $"Load allocated {loadAllocated / 1024.0:N0} KiB (guard: {guardBytes / 1024} KiB)");
+        }
+        finally
+        {
+            ClearGame();
+            if (File.Exists(savePath)) File.Delete(savePath);
+        }
+    }
+
+    private static long MeasureAllocatedBytes(Action action)
+    {
+        GC.Collect();
+        GC.WaitForPendingFinalizers();
+        GC.Collect();
+        var before = GC.GetTotalAllocatedBytes();
+        action();
+        return GC.GetTotalAllocatedBytes() - before;
     }
 
     /// <summary>

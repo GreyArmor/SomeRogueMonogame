@@ -4,7 +4,9 @@ using NamelessRogue.Engine.Generation;
 using NamelessRogue.Engine.Infrastructure;
 using NamelessRogue.Serialization.Schemas;
 using System;
+using System.Buffers.Binary;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 
@@ -76,8 +78,13 @@ public static class ComponentSerializer
         serializedEntity.EntityIdHigh = BytesToUlong(bytes, 8);
 
         var componentRefs = new List<ComponentRef>();
-        var componentBytes = new List<byte>();
         var componentOffsets = new List<uint>();
+
+        // Append this entity's component payload into the context's shared, reusable
+        // buffer. Slices stay valid because the batch serializer fully materializes
+        // the frame payload before SaveManager resets the write position for the
+        // next batch — so a whole save reuses one doubling buffer here.
+        int payloadStart = context.PayloadPosition;
         foreach (var component in entity.GetAllComponents())
         {
             var componentType = ComponentTypeRegistry.GetForType(component.GetType());
@@ -92,15 +99,15 @@ public static class ComponentSerializer
             // Serialize the actual component data and append it to the shared buffer.
             // Marker/unmappable components contribute zero bytes, so their slice is
             // empty — still index-aligned for deserialization.
-            componentOffsets.Add((uint)componentBytes.Count);
+            componentOffsets.Add((uint)(context.PayloadPosition - payloadStart));
             var componentData = ComponentMapper.SerializeComponent((Component)component, context);
             if (componentData != null && componentData.Length > 0)
-                componentBytes.AddRange(componentData);
+                context.AppendPayload(componentData);
         }
 
         // FlatSharp 7 vector properties are null until assigned; assign whole lists.
         serializedEntity.Components = componentRefs;
-        serializedEntity.ComponentBytes = componentBytes.ToArray();
+        serializedEntity.ComponentBytes = context.TakePayloadSlice(payloadStart);
         serializedEntity.ComponentOffsets = componentOffsets;
 
         return serializedEntity;
@@ -128,6 +135,22 @@ public static class ComponentSerializer
             {
                 entity.AddComponent(component);
             }
+
+            //using (Process currentProcess = Process.GetCurrentProcess())
+            //{
+
+            //    // Call Refresh() if you are reusing an existing Process instance
+            //    currentProcess.Refresh();
+
+            //    // Physical RAM currently used by the process (Working Set)
+            //    long physicalMemoryBytes = currentProcess.WorkingSet64;
+
+            //    // Private memory allocated exclusively to this process (matches VS Diagnostic Tools)
+            //    long privateMemoryBytes = currentProcess.PrivateMemorySize64;
+
+            //    Debug.WriteLine($@"type = {type} memory mb =  {privateMemoryBytes / 1024f}");
+            //}
+
         }
     }
 
@@ -136,7 +159,7 @@ public static class ComponentSerializer
     /// which is always index-aligned with Components. Empty slices are valid (marker components).
     /// The slice views the payload buffer, so it must not outlive the parsed entity.
     /// </summary>
-    private static Memory<byte> GetComponentData(SerializedEntity serializedEntity, int index)
+    internal static Memory<byte> GetComponentData(SerializedEntity serializedEntity, int index)
     {
         var offsets = serializedEntity.ComponentOffsets;
         if (offsets == null || offsets.Count <= index || !serializedEntity.ComponentBytes.HasValue)
@@ -155,11 +178,13 @@ public static class ComponentSerializer
     /// size is controlled by the caller's batching policy so serialization
     /// memory stays flat regardless of total save size.
     /// </summary>
-    public static byte[] SerializeEntityBatch(IReadOnlyList<SerializedEntity> entities, SerializationContext context)
+    public static byte[] SerializeEntityBatch(List<SerializedEntity> entities, SerializationContext context)
     {
         var batch = new SerializedEntityBatch();
         // FlatSharp 7 vector properties are null until assigned; assign whole list.
-        batch.Entities = entities.ToList();
+        // The caller's list is adopted as-is (no copy) and must not be mutated
+        // until the returned payload has been written.
+        batch.Entities = entities;
         return BufferedWriter.Write(SerializedEntityBatch.Serializer, batch);
     }
 
@@ -168,17 +193,13 @@ public static class ComponentSerializer
     /// cross-entity references resolve by Guid regardless of frame order.
     /// Components are attached only in pass 2, once all entities exist.
     /// </summary>
-    public static void RegisterEntitiesInFrame(byte[] data, SerializationContext context)
+    public static void RegisterEntitiesInFrame(Memory<byte> data, SerializationContext context)
     {
         foreach (var serializedEntity in EnumerateFrameEntities(data))
         {
             var entityId = UlongsToGuid(serializedEntity.EntityIdLow, serializedEntity.EntityIdHigh);
-            var entity = EntityInfrastructureManager.GetEntity(entityId);
-            if (entity == null)
-            {
-                entity = new Entity(entityId);
-                context.RegisterEntity(entity);
-            }
+            var entity = new Entity(entityId);
+            context.RegisterEntity(entity);
         }
     }
 
@@ -186,25 +207,22 @@ public static class ComponentSerializer
     /// Pass 2 of a chunked load: attaches each frame's saved components. Every
     /// entity already exists (pass 1), so eager cross-entity resolution works.
     /// </summary>
-    public static void AttachComponentsInFrame(byte[] data, SerializationContext context)
+    public static void AttachComponentsInFrame(Memory<byte> data, SerializationContext context)
     {
         foreach (var serializedEntity in EnumerateFrameEntities(data))
         {
             var entityId = UlongsToGuid(serializedEntity.EntityIdLow, serializedEntity.EntityIdHigh);
             var entity = EntityInfrastructureManager.GetEntity(entityId);
-            if (entity == null)
-            {
-                entity = new Entity(entityId);
-                context.RegisterEntity(entity);
-            }
             AttachComponents(serializedEntity, entity, context);
+
         }
     }
 
-    private static IEnumerable<SerializedEntity> EnumerateFrameEntities(byte[] data)
+    internal static IEnumerable<SerializedEntity> EnumerateFrameEntities(Memory<byte> data)
     {
         // Progressive parsing keeps the component byte payloads as zero-copy
-        // views; callers must attach components before releasing the frame buffer.
+        // views; callers must attach components before the frame buffer is reused
+        // (the save reader recycles one scratch buffer across frames).
         var batch = SerializedEntityBatch.Serializer.Parse(data, FlatBufferDeserializationOption.Progressive);
         return batch.Entities ?? Enumerable.Empty<SerializedEntity>();
     }
@@ -257,22 +275,16 @@ public static class ComponentSerializer
     /// Converts 8 bytes starting at offset to a ulong.
     /// </summary>
     internal static ulong BytesToUlong(byte[] bytes, int offset)
-    {
-        var bytes8 = new byte[8];
-        Array.Copy(bytes, offset, bytes8, 0, 8);
-        return BitConverter.ToUInt64(bytes8, 0);
-    }
+        => BinaryPrimitives.ReadUInt64LittleEndian(bytes.AsSpan(offset, 8));
 
     /// <summary>
     /// Converts two ulongs back to a Guid.
     /// </summary>
     internal static Guid UlongsToGuid(ulong low, ulong high)
     {
-        var bytes = new byte[16];
-        var lowBytes = BitConverter.GetBytes(low);
-        var highBytes = BitConverter.GetBytes(high);
-        Array.Copy(lowBytes, 0, bytes, 0, 8);
-        Array.Copy(highBytes, 0, bytes, 8, 8);
-        return new Guid(bytes);
+        Span<byte> bytes = stackalloc byte[16];
+        BinaryPrimitives.WriteUInt64LittleEndian(bytes.Slice(0, 8), low);
+        BinaryPrimitives.WriteUInt64LittleEndian(bytes.Slice(8, 8), high);
+        return new Guid(bytes.ToArray());
     }
 }

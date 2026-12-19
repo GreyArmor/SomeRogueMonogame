@@ -21,4 +21,17 @@ namespace NamelessRogue.Engine.Components.Environment
             return new PhantomEntity();
         }
     }
+
+    /// <summary>
+    /// Marks an entity as a terrain template singleton owned by TerrainFurnitureFactory.
+    /// World generation clones templates into unique entities; the marker distinguishes
+    /// the originals from their copies.
+    /// </summary>
+    public class TerrainTemplateMarker : Component
+    {
+        public override IComponent Clone()
+        {
+            return new TerrainTemplateMarker();
+        }
+    }
 }

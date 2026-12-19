@@ -75,7 +75,6 @@ public static class ComplexPartsSerializer
 		var table = new ChunkTable
 		{
 			ChunkSize = component.ChunkTiles?.Length ?? 16,
-			ChunkHeight = component.ChunkTiles?.Length > 0 && component.ChunkTiles[0]?.Length > 0 ? component.ChunkTiles[0][0]?.Length ?? 32 : 32,
 			WorldPositionBottomLeftX = component.WorldPositionBottomLeftCorner.X,
 			WorldPositionBottomLeftY = component.WorldPositionBottomLeftCorner.Y,
 			BoundingBoxMinX = component?.Bounds.Min.X ?? 0,
@@ -89,31 +88,88 @@ public static class ComplexPartsSerializer
 			JustCreated = component.JustCreated
 		};
 
-		// Serialize tile data as flat array (flatten 3D array to 1D)
-		if (component.ChunkTiles != null)
-		{
-			int sizeX = component.ChunkTiles.Length;
-			int sizeY = component.ChunkTiles[0]?.Length ?? 0;
-			int sizeZ = component.ChunkTiles[0]?.Length > 0 ? component.ChunkTiles[0][0]?.Length ?? 0 : 0;
+		AppendSparseTiles(table, component, withEntities: false);
 
-			var tileData = new List<uint>();
-			for (int x = 0; x < sizeX; x++)
+		return WriteBuffered(ChunkTable.Serializer, table);
+	}
+
+	// Flattens the chunk's ragged Z-grid into parallel TileData/TileIndices lists, skipping
+	// empty slots so surface-only chunks serialize sparsely. ChunkHeight records the highest
+	// occupied layer. Tileset positions always stay parallel to TileData (they are render data,
+	// needed for correct wall/tile rendering on load); entity GUIDs stay parallel too only when
+	// withEntities is set (world-template saves); standalone chunk saves omit them.
+	private static void AppendSparseTiles(ChunkTable table, NamelessRogue.Engine.Components.ChunksAndTiles.Chunk component, bool withEntities)
+	{
+		var tiles = component.ChunkTiles;
+		if (tiles == null)
+		{
+			table.ChunkHeight = 1;
+			return;
+		}
+
+		int sizeX = tiles.Length;
+		int sizeY = tiles[0]?.Length ?? 0;
+		int maxHeight = 0;
+		for (int x = 0; x < sizeX; x++)
+		{
+			for (int y = 0; y < sizeY; y++)
 			{
-				for (int y = 0; y < sizeY; y++)
+				maxHeight = Math.Max(maxHeight, tiles[x][y]?.Length ?? 0);
+			}
+		}
+		table.ChunkHeight = Math.Max(1, maxHeight);
+
+		var tileData = new List<uint>();
+		var tileIndices = new List<int>();
+		var tilesetPositions = new List<string>();
+		List<int> entityCounts = withEntities ? new List<int>() : null;
+		List<ulong> entityGuidLow = withEntities ? new List<ulong>() : null;
+		List<ulong> entityGuidHigh = withEntities ? new List<ulong>() : null;
+
+		for (int x = 0; x < sizeX; x++)
+		{
+			for (int y = 0; y < sizeY; y++)
+			{
+				var column = tiles[x][y];
+				if (column == null)
 				{
-					for (int z = 0; z < sizeZ; z++)
+					continue;
+				}
+				for (int z = 0; z < column.Length; z++)
+				{
+					var tile = column[z];
+					if (tile == null)
 					{
-						var tile = component.ChunkTiles[x][y][z];
-						// Encode terrain (byte) and biome (byte) into a single uint
-						uint encoded = ((uint)tile.Terrain << 8) | (uint)tile.Biome;
-						tileData.Add(encoded);
+						continue;
+					}
+					// Encode terrain (byte) and biome (byte) into a single uint
+					tileData.Add(((uint)tile.Terrain << 8) | (uint)tile.Biome);
+					tileIndices.Add(x + y * sizeX + z * sizeX * sizeY);
+					tilesetPositions.Add(tile.TilesetPosition ?? string.Empty);
+					if (withEntities)
+					{
+						var entities = tile.GetEntities();
+						entityCounts.Add(entities.Count);
+						foreach (var entity in entities)
+						{
+							if (entity == null) continue;
+							entityGuidLow.Add(GuidToUlongLow(entity.Id));
+							entityGuidHigh.Add(GuidToUlongHigh(entity.Id));
+						}
 					}
 				}
 			}
-			table.TileData = tileData;
 		}
 
-		return WriteBuffered(ChunkTable.Serializer, table);
+		table.TileData = tileData;
+		table.TileIndices = tileIndices;
+		table.TilesetPositions = tilesetPositions;
+		if (withEntities)
+		{
+			table.TileEntityCounts = entityCounts;
+			table.TileEntityGuidLow = entityGuidLow;
+			table.TileEntityGuidHigh = entityGuidHigh;
+		}
 	}
 
 	public static Chunk DeserializeChunk(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
@@ -121,44 +177,7 @@ public static class ComplexPartsSerializer
 		if (data.IsEmpty) return null;
 		var table = ChunkTable.Serializer.Parse(data);
 
-		// Recreate the 3D tile array
-		int sizeX = table.ChunkSize;
-		int sizeY = table.ChunkSize; // Square
-		int sizeZ = table.ChunkHeight;
-
-		var chunkTiles = new Tile[sizeX][][];
-		for (int x = 0; x < sizeX; x++)
-		{
-			chunkTiles[x] = new Tile[sizeY][];
-			for (int y = 0; y < sizeY; y++)
-			{
-				chunkTiles[x][y] = new Tile[sizeZ];
-			}
-		}
-
-		// Decode flat array back to 3D
-		int tileIndex = 0;
-		for (int x = 0; x < sizeX; x++)
-		{
-			for (int y = 0; y < sizeY; y++)
-			{
-				for (int z = 0; z < sizeZ; z++)
-				{
-					if (tileIndex < table.TileData.Count)
-					{
-						uint encoded = table.TileData[tileIndex];
-						var terrain = (Engine.Infrastructure.TerrainTypes)(encoded >> 8);
-						var biome = (Engine.Generation.World.Biomes)(encoded & 0xFF);
-						chunkTiles[x][y][z] = new Tile(terrain, biome);
-						tileIndex++;
-					}
-					else
-					{
-						chunkTiles[x][y][z] = new Tile(Engine.Infrastructure.TerrainTypes.Nothingness, Engine.Generation.World.Biomes.None);
-					}
-				}
-			}
-		}
+		var chunkTiles = MaterializeTiles(table);
 
 		var chunk = (Chunk)Activator.CreateInstance(componentType);
 		var tilesProp = componentType.GetProperty("ChunkTiles", BindingFlags.Public | BindingFlags.Instance);
@@ -188,6 +207,129 @@ public static class ComplexPartsSerializer
 		activeProp?.SetValue(chunk, true);
 
 		return chunk;
+	}
+
+	private static NamelessRogue.Engine.Components.ChunksAndTiles.Tile DecodeTile(uint encoded)
+		=> new NamelessRogue.Engine.Components.ChunksAndTiles.Tile(
+			(Engine.Infrastructure.TerrainTypes)(encoded >> 8),
+			(Engine.Generation.World.Biomes)(encoded & 0xFF));
+
+	// Rebuilds a chunk's tile grid from a saved table: sparse layout when TileIndices are
+	// present (TileData holds only non-empty tiles), otherwise the legacy full-grid layout.
+	// Columns materialize only where tiles exist, so surface-only chunks stay cheap in RAM.
+	// TilesetPositions (parallel to TileData) restore per-tile render positions so walls and
+	// tile variants draw correctly after load.
+	public static Tile[][][] MaterializeTiles(ChunkTable table)
+	{
+		int sizeX = table.ChunkSize;
+		int sizeY = table.ChunkSize; // Square
+
+		var chunkTiles = new Tile[sizeX][][];
+		for (int x = 0; x < sizeX; x++)
+		{
+			chunkTiles[x] = new Tile[sizeY][];
+		}
+
+		if (table.TileIndices != null && table.TileIndices.Count > 0)
+		{
+			int count = Math.Min(table.TileData.Count, table.TileIndices.Count);
+			for (int i = 0; i < count; i++)
+			{
+				int index = table.TileIndices[i];
+				int x = index % sizeX;
+				int y = (index / sizeX) % sizeY;
+				int z = index / (sizeX * sizeY);
+				if (x < 0 || y < 0 || z < 0)
+				{
+					continue;
+				}
+
+				var column = chunkTiles[x][y];
+				if (column == null || column.Length <= z)
+				{
+					var grown = new Tile[Math.Max(z + 1, column?.Length ?? 0)];
+					if (column != null)
+					{
+						Array.Copy(column, grown, column.Length);
+					}
+					chunkTiles[x][y] = grown;
+				}
+				chunkTiles[x][y][z] = DecodeTile(table.TileData[i]);
+
+				if (table.TilesetPositions != null && i < table.TilesetPositions.Count)
+				{
+					chunkTiles[x][y][z].TilesetPosition = table.TilesetPositions[i];
+				}
+			}
+		}
+		else
+		{
+			int sizeZ = table.ChunkHeight;
+			int tileIndex = 0;
+			for (int x = 0; x < sizeX; x++)
+			{
+				for (int y = 0; y < sizeY; y++)
+				{
+					chunkTiles[x][y] = new Tile[sizeZ];
+					for (int z = 0; z < sizeZ; z++)
+					{
+						if (tileIndex < table.TileData.Count)
+						{
+							chunkTiles[x][y][z] = DecodeTile(table.TileData[tileIndex]);
+							tileIndex++;
+						}
+						else
+						{
+							chunkTiles[x][y][z] = new Tile(Engine.Infrastructure.TerrainTypes.Nothingness, Engine.Generation.World.Biomes.None);
+						}
+					}
+				}
+			}
+		}
+
+		return chunkTiles;
+	}
+
+	// Attaches entities to the tiles they stand on. TileEntityCounts is parallel to TileData;
+	// TileEntityGuidLow/High hold the concatenated entity GUIDs. Coordinates come from
+	// TileIndices in the sparse layout, or the full-grid order in legacy saves.
+	public static void AttachTileEntities(ChunkTable table, Tile[][][] tiles)
+	{
+		if (table.TileEntityCounts == null || table.TileEntityCounts.Count == 0) return;
+
+		int sizeX = table.ChunkSize;
+		int sizeY = table.ChunkSize; // Square
+		bool sparse = table.TileIndices != null && table.TileIndices.Count > 0;
+		int guidIndex = 0;
+
+		int tileCount = Math.Min(table.TileData.Count, table.TileEntityCounts.Count);
+		for (int i = 0; i < tileCount; i++)
+		{
+			int entityCount = table.TileEntityCounts[i];
+			if (entityCount <= 0) continue;
+
+			int index = sparse && i < table.TileIndices.Count ? table.TileIndices[i] : i;
+			int x = index % sizeX;
+			int y = (index / sizeX) % sizeY;
+			int z = index / (sizeX * sizeY);
+			if (x < 0 || y < 0 || z < 0 || x >= tiles.Length || y >= tiles[x].Length) continue;
+
+			var column = tiles[x][y];
+			if (column == null || z >= column.Length || column[z] == null) continue;
+
+			var tile = column[z];
+			for (int e = 0; e < entityCount; e++)
+			{
+				if (guidIndex >= (table.TileEntityGuidLow?.Count ?? 0) || guidIndex >= (table.TileEntityGuidHigh?.Count ?? 0)) break;
+				var entityGuid = UlongsToGuid(table.TileEntityGuidLow[guidIndex], table.TileEntityGuidHigh[guidIndex]);
+				guidIndex++;
+				var entity = EntityInfrastructureManager.GetEntity(entityGuid);
+				if (entity != null)
+				{
+					tile.AddEntity(entity);
+				}
+			}
+		}
 	}
 
 	// ========================================================================
@@ -852,7 +994,6 @@ public static class ComplexPartsSerializer
 				var chunkTable = new ChunkTable
 				{
 					ChunkSize = chunk.ChunkTiles?.Length ?? 16,
-					ChunkHeight = chunk.ChunkTiles?.Length > 0 && chunk.ChunkTiles[0]?.Length > 0 ? chunk.ChunkTiles[0][0]?.Length ?? 32 : 32,
 					WorldPositionBottomLeftX = chunk.WorldPositionBottomLeftCorner.X,
 					WorldPositionBottomLeftY = chunk.WorldPositionBottomLeftCorner.Y,
 					ChunkMapX = chunk.ChunkWorldMapLocationPoint.X,
@@ -868,52 +1009,7 @@ public static class ComplexPartsSerializer
 					JustCreated = chunk.JustCreated
 				};
 
-				if (chunk.ChunkTiles != null)
-				{
-					int sizeX = chunk.ChunkTiles.Length;
-					int sizeY = chunk.ChunkTiles[0]?.Length ?? 0;
-					int sizeZ = chunk.ChunkTiles[0]?.Length > 0 ? chunk.ChunkTiles[0][0]?.Length ?? 0 : 0;
-
-					var tileData = new List<uint>();
-					var tilesetPositions = new List<string>();
-					var entityCounts = new List<int>();
-					var entityGuidLow = new List<ulong>();
-					var entityGuidHigh = new List<ulong>();
-
-					for (int x = 0; x < sizeX; x++)
-					{
-						for (int y = 0; y < sizeY; y++)
-						{
-							for (int z = 0; z < sizeZ; z++)
-							{
-								var tile = chunk.ChunkTiles[x][y][z];
-								if(tile == null)
-                                {
-                                    tileData.Add(0);
-                                    tilesetPositions.Add(string.Empty);
-                                    entityCounts.Add(0);
-                                    continue;
-                                }
-                                tileData.Add(((uint)tile.Terrain << 8) | (uint)tile.Biome);
-								tilesetPositions.Add(tile.TilesetPosition ?? string.Empty);
-
-								var entities = tile.GetEntities();
-								entityCounts.Add(entities.Count);
-								foreach (var entity in entities)
-								{
-									if (entity == null) continue;
-									entityGuidLow.Add(GuidToUlongLow(entity.Id));
-									entityGuidHigh.Add(GuidToUlongHigh(entity.Id));
-								}
-							}
-						}
-					}
-					chunkTable.TileData = tileData;
-					chunkTable.TilesetPositions = tilesetPositions;
-					chunkTable.TileEntityCounts = entityCounts;
-					chunkTable.TileEntityGuidLow = entityGuidLow;
-					chunkTable.TileEntityGuidHigh = entityGuidHigh;
-				}
+				AppendSparseTiles(chunkTable, chunk, withEntities: true);
 
 				chunkTables.Add(chunkTable);
 			}
@@ -1080,21 +1176,23 @@ public static class ComplexPartsSerializer
 
 	private static ulong GuidToUlongLow(Guid guid)
 	{
-		var bytes = guid.ToByteArray();
-		return BitConverter.ToUInt64(bytes, 0);
+		Span<byte> bytes = stackalloc byte[16];
+		System.Runtime.InteropServices.MemoryMarshal.Write(bytes, in guid);
+		return System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(bytes.Slice(0, 8));
 	}
 
 	private static ulong GuidToUlongHigh(Guid guid)
 	{
-		var bytes = guid.ToByteArray();
-		return BitConverter.ToUInt64(bytes, 8);
+		Span<byte> bytes = stackalloc byte[16];
+		System.Runtime.InteropServices.MemoryMarshal.Write(bytes, in guid);
+		return System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(bytes.Slice(8, 8));
 	}
 
 	private static Guid UlongsToGuid(ulong low, ulong high)
 	{
-		var bytes = new byte[16];
-		Array.Copy(BitConverter.GetBytes(low), 0, bytes, 0, 8);
-		Array.Copy(BitConverter.GetBytes(high), 0, bytes, 8, 8);
-		return new Guid(bytes);
+		Span<byte> bytes = stackalloc byte[16];
+		System.Buffers.Binary.BinaryPrimitives.WriteUInt64LittleEndian(bytes.Slice(0, 8), low);
+		System.Buffers.Binary.BinaryPrimitives.WriteUInt64LittleEndian(bytes.Slice(8, 8), high);
+		return new Guid(bytes.ToArray());
 	}
 }
