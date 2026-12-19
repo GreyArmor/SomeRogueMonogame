@@ -76,7 +76,12 @@ namespace NamelessRogue.Engine.UI
 
         public override void DrawLayout()
         {
-            if (rightTable != null && leftTable != null)
+            // The holder entities are nulled by ReleaseTables(); after that the tables
+            // are cleared but their model objects stay non-null, so drawing must be
+            // skipped until a new session fills them (otherwise GetLeft/RightTableMoney
+            // dereference null entities during the frame between release and the
+            // context swap).
+            if (rightTable != null && leftTable != null && rightTableEntity != null && leftTableEntity != null)
             {
                 ImGui.Begin("", ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoMove);
                 {

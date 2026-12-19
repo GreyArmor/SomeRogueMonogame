@@ -126,7 +126,9 @@ namespace NamelessRogue.Engine.Systems.Ingame
                         case IntentEnum.Enter:
                             goto case IntentEnum.Interact;
                         case IntentEnum.Escape:
-                            namelessGame.ContextToSwitch = ContextFactory.GetIngameContext(namelessGame);
+                            // Same path as the on-screen [Esc]ape button: releasing the
+                            // tables and switching context is handled by TradeScreenSystem.
+                            namelessGame.Commander.EnqueueCommand(new EndTradeCommand());
                             break;
                         default:
                             break;
