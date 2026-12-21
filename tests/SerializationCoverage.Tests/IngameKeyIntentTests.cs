@@ -86,6 +86,32 @@ public class IngameKeyIntentTests
     }
 
     [Fact]
+    public void UnconfiguredKeyCombination_ProducesNoIntents()
+    {
+        var translator = CreateTranslator();
+
+        var diagonals = translator.Translate(new[] { Keys.NumPad7, Keys.NumPad9 }, char.MinValue, default(MouseState));
+        var wasd = translator.Translate(new[] { Keys.W, Keys.D }, char.MinValue, default(MouseState));
+
+        Assert.Empty(diagonals);
+        Assert.Empty(wasd);
+    }
+
+    [Fact]
+    public void ConfiguredCombinationWithExtraHeldKey_ProducesNoIntents()
+    {
+        var translator = CreateTranslatorFromTempSet(
+            "  <MappingSet name=\"ComboTest\">\n" +
+            "    <Binding key=\"W\" intent=\"MoveUp\" />\n" +
+            "    <Binding keys=\"LeftControl W\" intent=\"Fire\" />\n" +
+            "  </MappingSet>");
+
+        var intents = translator.Translate(new[] { Keys.LeftControl, Keys.W, Keys.D }, char.MinValue, default(MouseState));
+
+        Assert.Empty(intents);
+    }
+
+    [Fact]
     public void Combination_DoesNotFire_WhenOnlyPartOfKeysHeld()
     {
         var translator = CreateTranslatorFromTempSet(

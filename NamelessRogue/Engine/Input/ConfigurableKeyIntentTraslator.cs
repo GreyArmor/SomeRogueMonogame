@@ -23,9 +23,19 @@ namespace NamelessRogue.Engine.Input
         {
             List<Intent> result = new List<Intent>();
 
+            if (keyCodes.Length == 0)
+            {
+                return result;
+            }
+
             // A matching combination binding wins and absorbs its keys, so the plain
-            // bindings for those keys do not also fire. Any other held keys still resolve.
+            // bindings for those keys do not also fire. Held keys that do not form a
+            // configured combination are ignored entirely.
             var combo = InputMappingsLibrary.ResolveCombo(bindings, keyCodes, lastCommand);
+            if (keyCodes.Length > 1 && combo == null)
+            {
+                return result;
+            }
             if (combo != null)
             {
                 result.Add(new Intent(keyCodes.ToList(), lastCommand) { Intention = combo.Intention });

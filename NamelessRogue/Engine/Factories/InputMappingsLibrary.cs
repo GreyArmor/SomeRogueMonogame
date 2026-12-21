@@ -191,17 +191,16 @@ namespace NamelessRogue.Engine.Factories
         }
 
         /// <summary>
-        /// Finds the best combination binding that matches the currently pressed keys: every
-        /// key of the binding must be among the pressed keys (extra held keys are allowed).
-        /// The longest matching combination wins; ties are broken by config order. Returns null
-        /// when no combination matches.
+        /// Finds the combination binding whose key set exactly equals the pressed keys. Any
+        /// extra held keys mean the combination does not match, so the caller ignores the
+        /// whole input batch. The first matching binding in config order wins. Returns null
+        /// when no combination matches exactly.
         /// </summary>
         public static IntentBinding ResolveCombo(List<IntentBinding> bindings, Keys[] pressedKeys, char lastCommand)
         {
-            IntentBinding best = null;
             foreach (var binding in bindings)
             {
-                if (binding.Keys.Length < 2)
+                if (binding.Keys.Length < 2 || binding.Keys.Length != pressedKeys.Length)
                 {
                     continue;
                 }
@@ -219,17 +218,12 @@ namespace NamelessRogue.Engine.Factories
                         break;
                     }
                 }
-                if (!matches)
+                if (matches)
                 {
-                    continue;
-                }
-
-                if (best == null || binding.Keys.Length > best.Keys.Length)
-                {
-                    best = binding;
+                    return binding;
                 }
             }
-            return best;
+            return null;
         }
     }
 }

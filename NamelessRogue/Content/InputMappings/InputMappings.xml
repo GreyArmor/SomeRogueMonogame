@@ -8,9 +8,9 @@
     "char"   - optional; restricts the binding to keystrokes that produce that character
                (e.g. shift-modified keys).
 
-  When several keys are held, the longest matching combination wins and its keys are
-  absorbed (their single-key bindings do not also fire); any other held keys still
-  resolve via their plain bindings.
+  A combination fires only when exactly its keys are held; its keys are absorbed (their
+  single-key bindings do not also fire). If the held keys do not form a configured
+  combination, the whole batch is ignored and nothing fires.
 -->
 <InputMappings>
   <MappingSet name="Ingame">
