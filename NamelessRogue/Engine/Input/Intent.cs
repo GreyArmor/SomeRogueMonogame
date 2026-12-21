@@ -22,6 +22,7 @@ namespace NamelessRogue.Engine.Input
         Escape,
         Quicksave,
         Quickload,
+        ReturnToMainMenu,
         ZoomIn,
         ZoomOut,
         MouseChanged,

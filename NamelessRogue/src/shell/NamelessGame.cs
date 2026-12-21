@@ -408,6 +408,7 @@ namespace NamelessRogue.shell
                 }
             }
 
+            AbilityFactory.ClearData();
             AbilityFactory.LoadData(this);
 
             var abilityHolder = PlayerEntity.GetComponentOfType<AbilityHolder>();
@@ -515,6 +516,55 @@ namespace NamelessRogue.shell
 		internal void ScheduleLoad()
 		{
 			loadScheduled = true;
+		}
+
+		bool unloadScheduled = false;
+		internal void ScheduleUnload()
+		{
+			unloadScheduled = true;
+		}
+
+		/// <summary>
+		/// Tears down the current game instance so a new one can be initialized from the
+		/// main menu: wipes the entity registry, rebuilds contexts, and restores the
+		/// runtime-only shell state (entity references, input entity, viewport, terrain
+		/// templates). Mirrors the load path minus everything load-specific.
+		/// </summary>
+		public void UnloadGameInstance()
+		{
+			EntityInfrastructureManager.ClearGame();
+
+			ContextFactory.ReleaseAllContexts(this);
+			ContextFactory.InitAllContexts(this);
+
+			// Runtime-only state was wiped with the old registry; drop the stale references.
+			PlayerEntity = null;
+			WorldTemplateEntity = null;
+			FollowedByCameraEntity = null;
+			CursorEntity = null;
+			TargeterEntity = null;
+			WorldMapCameraEntity = null;
+			StreetLightsKeeper = null;
+			PathfindingController = null;
+			MacroNavigator = null;
+
+			// Keyboard state is runtime-only and never persisted; recreate the input entity.
+			InputEntity = new Entity();
+			InputEntity.AddComponent(new InputComponent());
+
+			// The viewport entity was destroyed with the old registry; recreate it so the
+			// next game session renders (InitializeNewGameInstance does not rebind it).
+			CameraEntity = RenderFactory.CreateViewport(settings);
+
+			// Terrain templates were cleared together with the old registry; recreate them
+			// against the fresh one so world generation can clone new instances.
+			TerrainFurnitureFactory.Rebuild(this);
+
+			// Screens may still hold item entities from the old session.
+			UIContainer.Instance?.TradeScreen?.ReleaseTables();
+			UIContainer.Instance?.PickOptionDialogScreen?.Options?.Clear();
+
+			ContextToSwitch = ContextFactory.GetMainMenuContext(this);
 		}
 
 		public RenderTarget2D RenderTarget { get; set; }
@@ -639,6 +689,13 @@ namespace NamelessRogue.shell
                 }
 
                 skipNextFrame = true;
+			}
+
+			if (unloadScheduled)
+			{
+				unloadScheduled = false;
+				UnloadGameInstance();
+				skipNextFrame = true;
 			}
 		}
 

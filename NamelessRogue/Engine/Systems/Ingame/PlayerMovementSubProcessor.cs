@@ -199,6 +199,9 @@ namespace NamelessRogue.Engine.Systems.Ingame
                 case IntentEnum.Quickload:
                     namelessGame.ScheduleLoad();
                     break;
+                case IntentEnum.ReturnToMainMenu:
+                    namelessGame.ScheduleUnload();
+                    break;
                 case IntentEnum.ZoomIn:
                     var zoomCommand = new ZoomCommand(false);
                     namelessGame.Commander.EnqueueCommand(zoomCommand);

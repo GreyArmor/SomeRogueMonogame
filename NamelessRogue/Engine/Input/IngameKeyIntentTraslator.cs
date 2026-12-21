@@ -71,6 +71,10 @@ namespace NamelessRogue.Engine.Input
                         case Keys.F9:
                             intent.Intention = IntentEnum.Quickload;
                             break;
+                        case Keys.Back:
+                            // Temporary binding: unloads the game instance and returns to the main menu.
+                            intent.Intention = IntentEnum.ReturnToMainMenu;
+                            break;
                         case Keys.F1:
                             intent.Intention = IntentEnum.OpenStatScreen;
 							break;
