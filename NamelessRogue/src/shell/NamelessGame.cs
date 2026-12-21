@@ -21,6 +21,7 @@ using NamelessRogue.Engine.Generation;
 using NamelessRogue.Engine.Generation.Editor;
 using NamelessRogue.Engine.Generation.World;
 using NamelessRogue.Engine.Infrastructure;
+using NamelessRogue.Engine.PostProcessing;
 using NamelessRogue.Engine.Serialization;
 using NamelessRogue.Engine.Sounds;
 using NamelessRogue.Engine.Systems;
@@ -614,6 +615,8 @@ namespace NamelessRogue.shell
 		/// <param name="gameTime">Provides a snapshot of timing values.</param>
 		protected override void Update(GameTime gameTime)
 		{
+			UpdateDayTimeHotkeys();
+
 			if (ContextToSwitch != null)
 			{
 				CurrentContext.GumScreen?.RemoveFromRoot();
@@ -705,6 +708,23 @@ namespace NamelessRogue.shell
 		//Label fpsLabel;
 		private bool skipNextFrame;
 
+		private readonly DayNightState _dayNight = new DayNightState();
+		private KeyboardState _prevKeyboardState;
+
+		public DayNightState DayNight => _dayNight;
+
+		private void UpdateDayTimeHotkeys()
+		{
+			var current = Keyboard.GetState();
+			if (current.IsKeyDown(Keys.Add) && !_prevKeyboardState.IsKeyDown(Keys.Add))
+				_dayNight.CycleForward();
+			if (current.IsKeyDown(Keys.Subtract) && !_prevKeyboardState.IsKeyDown(Keys.Subtract))
+				_dayNight.CycleBackward();
+			if (current.IsKeyDown(Keys.Multiply) && !_prevKeyboardState.IsKeyDown(Keys.Multiply))
+				_dayNight.Enabled = !_dayNight.Enabled;
+			_prevKeyboardState = current;
+		}
+
 		/// <summary>
 		/// This is called when the game should draw itself.
 		/// </summary>
@@ -728,7 +748,39 @@ namespace NamelessRogue.shell
 			IngameScreen.FPS = ((int)_frameCounter.AverageFramesPerSecond).ToString();
 
 			GraphicsDevice.Clear(Color.Black);
+
+			bool renderToSceneBuffer = _dayNight.Enabled
+				&& GetActualHeight() > 0
+				&& CurrentContext.RenderingSystems.Any(system => system is DayNightPostProcess);
+			if (renderToSceneBuffer)
+			{
+				EnsureRenderTarget();
+				GraphicsDevice.SetRenderTarget(RenderTarget);
+				GraphicsDevice.Clear(Color.Black);
+			}
 			CurrentContext.RenderingUpdate(gameTime, this);
+			if (renderToSceneBuffer)
+			{
+				GraphicsDevice.SetRenderTarget(null);
+			}
+		}
+
+		private void EnsureRenderTarget()
+		{
+			var parameters = GraphicsDevice.PresentationParameters;
+			if (RenderTarget == null || RenderTarget.Width != parameters.BackBufferWidth || RenderTarget.Height != parameters.BackBufferHeight)
+			{
+				RenderTarget?.Dispose();
+				RenderTarget = new RenderTarget2D(
+					GraphicsDevice,
+					parameters.BackBufferWidth,
+					parameters.BackBufferHeight,
+					false,
+					SurfaceFormat.Color,
+					DepthFormat.Depth24,
+					parameters.MultiSampleCount,
+					RenderTargetUsage.DiscardContents);
+			}
 		}
 	}
 }

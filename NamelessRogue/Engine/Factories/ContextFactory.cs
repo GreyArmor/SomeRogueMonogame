@@ -11,6 +11,7 @@ using NamelessRogue.Engine.Input;
 using NamelessRogue.Engine.Systems;
 using NamelessRogue.Engine.Systems.Editors;
 using NamelessRogue.Engine.Systems.Ingame;
+using NamelessRogue.Engine.PostProcessing;
 using NamelessRogue.Engine.Systems.Inventory;
 using NamelessRogue.Engine.Systems.MainMenu;
 using NamelessRogue.Engine.Systems.Map;
@@ -77,13 +78,14 @@ namespace NamelessRogue.Engine.Factories
                 ingameRenderSystems = new List<ISystem>();
                 var renderingSystem = new RenderingSystem(game.GetSettings());
                 var uiSystem = new UIRenderSystem(game);
-				ingameRenderSystems.Add(renderingSystem);
+                ingameRenderSystems.Add(renderingSystem);
                 ingameRenderSystems.Add(uiSystem);
 
                 ingameRenderSystems.Add(new HudElementsRenderingSystem(game.Settings));
                 ingameRenderSystems.Add(new ProjectileRendringSystem());
                 ingameRenderSystems.Add(new StreetlightsRenderingSystem());
                 ingameRenderSystems.Add(new SFXSystem());
+                ingameRenderSystems.Add(new DayNightPostProcess(game, game.DayNight));
 
                 IngameContext = new GameContext(ingameLogicSystems.ToList(), ingameRenderSystems, UIContainer.Instance.HudScreen, "InGame");
                 ingameLogicSystems.Remove(ingameIntentSystem);

@@ -31,6 +31,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content\ChunkShader3D.fx" />
+    <Content Include="Content\DayNightPostProcess.fx" />
     <Content Include="Content\DFfont.png" />
     <Content Include="Content\Shader.fx" />
   </ItemGroup>

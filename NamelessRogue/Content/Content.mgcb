@@ -20,6 +20,12 @@
 /processorParam:DebugMode=Optimize
 /build:ChunkShader3D.fx
 
+#begin DayNightPostProcess.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:DayNightPostProcess.fx
+
 #begin Common.fx
 /importer:EffectImporter
 /processor:EffectProcessor
