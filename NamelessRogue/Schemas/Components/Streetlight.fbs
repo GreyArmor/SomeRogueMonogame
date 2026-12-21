@@ -1,8 +1,0 @@
-attribute "fs_serializer";
-
-namespace NamelessRogue.Serialization.Schemas;
-
-table Streetlight(fs_serializer) {
-	// Marker component - no fields
-
-}

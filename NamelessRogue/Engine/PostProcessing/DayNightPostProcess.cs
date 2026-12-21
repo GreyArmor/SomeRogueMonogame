@@ -17,25 +17,24 @@ namespace NamelessRogue.Engine.PostProcessing
     /// (bound by NamelessGame before the world systems draw) and the street-light
     /// strength buffer in a pixel shader, and writes the graded result to the back
     /// buffer. Each pixel's light strength modulates the phase tint: lit pixels keep
-    /// more of the scene color, dark pixels get the full tint plus a warm lamp glow.
+    /// more of the scene color, dark pixels get the full tint plus a glow in the
+    /// lamp's own color.
     /// UI systems draw afterwards on top. Depth buffer is left untouched.
     /// </summary>
     public class DayNightPostProcess : BaseSystem
     {
-        public override HashSet<Type> Signature { get; } = new HashSet<Type>() { typeof(Position), typeof(Streetlight) };
+        public override HashSet<Type> Signature { get; } = new HashSet<Type>() { typeof(Position), typeof(StreetlightsComponent) };
 
         private const int LightSpriteSize = 64;
         private const float StreetlightRadiusTiles = 2f; // lit circle radius, in tiles (zoom-adjusted via tile size)
-        private static readonly Color StreetlightTint = new Color(128, 104, 75); // warm sodium-lamp glow, dimmed
 
         private readonly NamelessGame _game;
         private readonly DayNightState _state;
         private SpriteBatch _spriteBatch;
-        private Texture2D _lightFalloff;      // radial strength sprite, drawn additively per street light
-        private RenderTarget2D _lightBuffer;  // byte back buffer holding per-pixel light strength
+        private Texture2D _lightFalloff;      // radial falloff sprite, drawn additively per street light in its color
+        private RenderTarget2D _lightBuffer;  // byte back buffer holding per-pixel additive light color
         private Point _lightBufferSize = Point.Zero;
         private Effect _postEffect;
-        private Vector3 _streetlightTintVector;
 
         private static readonly BlendState AdditiveBlend = new BlendState
         {
@@ -80,7 +79,6 @@ namespace NamelessRogue.Engine.PostProcessing
             if (_postEffect == null)
             {
                 _postEffect = _game.Content.Load<Effect>("DayNightPostProcess");
-                _streetlightTintVector = new Vector3(StreetlightTint.R / 255f, StreetlightTint.G / 255f, StreetlightTint.B / 255f);
             }
         }
 
@@ -113,7 +111,8 @@ namespace NamelessRogue.Engine.PostProcessing
 
         /// <summary>
         /// Renders one additive radial-gradient circle per street light into the
-        /// half-resolution strength buffer. The buffer is rebuilt every frame since
+        /// half-resolution strength buffer, one additive radial-gradient circle per
+        /// street light in its own color. The buffer is rebuilt every frame since
         /// lights are static in world space but the camera moves.
         /// </summary>
         private void RenderStreetLights(NamelessGame game, Rectangle screen)
@@ -146,7 +145,8 @@ namespace NamelessRogue.Engine.PostProcessing
             foreach (Entity entity in RegisteredEntities)
             {
                 var position = entity.GetComponentOfType<Position>();
-                if (position == null)
+                var light = entity.GetComponentOfType<StreetlightsComponent>();
+                if (position == null || light == null)
                 {
                     continue;
                 }
@@ -160,10 +160,27 @@ namespace NamelessRogue.Engine.PostProcessing
 
                 lightRect.X = (int)(screenPoint.X / 2f - radius);
                 lightRect.Y = (int)(screenPoint.Y / 2f - radius);
-                _spriteBatch.Draw(_lightFalloff, lightRect, Color.White);
+                _spriteBatch.Draw(_lightFalloff, lightRect, NormalizeLightColor(light.Color));
             }
             _spriteBatch.End();
             device.SetRenderTarget(null);
+        }
+
+        /// <summary>
+        /// Scales a lamp color so its brightest channel reaches full intensity, keeping
+        /// dim hues at full strength in the light buffer regardless of overall brightness.
+        /// </summary>
+        private static Color NormalizeLightColor(Color color)
+        {
+            float max = Math.Max(color.R, Math.Max(color.G, color.B)) / 255f;
+            if (max <= 0f)
+            {
+                return Color.White;
+            }
+            return new Color(
+                (byte)Math.Round(Math.Min(color.R / 255f / max, 1f) * 255f),
+                (byte)Math.Round(Math.Min(color.G / 255f / max, 1f) * 255f),
+                (byte)Math.Round(Math.Min(color.B / 255f / max, 1f) * 255f));
         }
 
         /// <summary>
@@ -191,7 +208,6 @@ namespace NamelessRogue.Engine.PostProcessing
             _postEffect.Parameters["LightTexture"].SetValue(_lightBuffer);
             _postEffect.Parameters["Tint"].SetValue(grade.Tint);
             _postEffect.Parameters["Glow"].SetValue(grade.Glow);
-            _postEffect.Parameters["StreetlightTint"].SetValue(_streetlightTintVector);
             _postEffect.Parameters["StreetlightIntensity"].SetValue(DarknessOf(grade));
 
             foreach (EffectPass pass in _postEffect.CurrentTechnique.Passes)

@@ -1,0 +1,9 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table StreetlightsComponent(fs_serializer) {
+	ColorR: uint8;
+	ColorG: uint8;
+	ColorB: uint8;
+}

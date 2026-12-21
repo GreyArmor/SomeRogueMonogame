@@ -46,7 +46,8 @@ using Cursor = NamelessRogue.Engine.Components.Interaction.Cursor;
 using Dead = NamelessRogue.Engine.Components.Status.Dead;
 using Fire = NamelessRogue.Engine.Components.Environment.Fire;
 using Door = NamelessRogue.Engine.Components.Environment.Door;
-using Streetlight = NamelessRogue.Engine.Components.Environment.Streetlight;
+using TrafficLight = NamelessRogue.Engine.Components.Environment.TrafficLight;
+using StreetlightsComponent = NamelessRogue.Engine.Components.Environment.StreetlightsComponent;
 using WorldBoardPlayer = NamelessRogue.Engine.Components.WorldBoardComponents.WorldBoardPlayer;
 using Description = NamelessRogue.Engine.Components.UI.Description;
 using BlocksVision = NamelessRogue.Engine.Components.Physical.BlocksVision;
@@ -108,6 +109,7 @@ public static class ComponentMapper
                     Register<Screen, Schemas.Screen>();
                     Register<UiIconComponent, Schemas.UiIconComponent>();
                     Register<Description, Schemas.Description>();
+                    Register<StreetlightsComponent, Schemas.StreetlightsComponent>();
 
                     // AI / Ability / Dialog components
                     Register<NamelessRogue.Engine.Components.AI.NonPlayerCharacter.AIControlled, Schemas.AIControlled>();
@@ -267,6 +269,7 @@ public static class ComponentMapper
         if (component is ConsoleCamera consoleCamera) return SerializeConsoleCamera(consoleCamera);
         if (component is UiIconComponent uiIcon) return SerializeUiIcon(uiIcon);
         if (component is Description description) return SerializeDescription(description);
+        if (component is StreetlightsComponent streetlight) return SerializeStreetlightsComponent(streetlight);
         if (component is WorldMapCameraComponent worldMapCamera) return SerializeWorldMapCameraComponent(worldMapCamera);
         if (component is Screen screen) return SerializeScreen(screen);
         if (component is NamelessRogue.Engine.Components.AI.NonPlayerCharacter.AIControlled ai) return SerializeAIControlled(ai);
@@ -391,6 +394,7 @@ public static class ComponentMapper
         else if (componentType == typeof(Door)) MapDoor(table, instance);
         else if (componentType == typeof(ConsoleCamera)) MapConsoleCamera(table, instance);
         else if (componentType == typeof(Description)) MapDescription(table, instance);
+        else if (componentType == typeof(StreetlightsComponent)) MapStreetlightsComponent(table, instance);
         else if (componentType == typeof(StreetlightsStatusKeeper)) MapStreetlightsStatusKeeper(table, instance);
         else if (componentType == typeof(NamelessRogue.Engine.Components.AI.NonPlayerCharacter.AIControlled)) MapAIControlled(table, instance);
         else if (componentType == typeof(NamelessRogue.Engine.Components.Interaction.AbilityHolder)) MapAbilityHolder(table, instance, context);
@@ -783,7 +787,7 @@ public static class ComponentMapper
             || componentType == typeof(BlocksVision)
             || componentType == typeof(OccupiesTile)
             || componentType == typeof(StairsComponent)
-            || componentType == typeof(Streetlight)
+            || componentType == typeof(TrafficLight)
             || componentType == typeof(WorldBoardPlayer)
             // Transient targeting state (Targets/TabulationIndex/range) is rebuilt when
             // targeting resumes; only the component's presence must survive a load.
@@ -920,6 +924,23 @@ public static class ComponentMapper
     private static void MapStreetlightsStatusKeeper(object table, Component component)
     {
         ((StreetlightsStatusKeeper)component).VerticalMovementAllowed = ((Schemas.StreetlightsStatusKeeper)table).VerticalMovementAllowed;
+    }
+
+    private static byte[] SerializeStreetlightsComponent(StreetlightsComponent component)
+    {
+        var color = component.Color;
+        return WriteTable(Schemas.StreetlightsComponent.Serializer, new Schemas.StreetlightsComponent
+        {
+            ColorR = color.R,
+            ColorG = color.G,
+            ColorB = color.B,
+        });
+    }
+
+    private static void MapStreetlightsComponent(object table, Component component)
+    {
+        var mapped = (Schemas.StreetlightsComponent)table;
+        ((StreetlightsComponent)component).Color = new Microsoft.Xna.Framework.Color(mapped.ColorR, mapped.ColorG, mapped.ColorB);
     }
 
     private static byte[] SerializeDrawable(Drawable component)

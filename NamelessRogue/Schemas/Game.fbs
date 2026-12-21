@@ -65,7 +65,7 @@ include "Components/SimpleStat.fbs";
 include "Components/SimpleSwitch.fbs";
 include "Components/Slot.fbs";
 include "Components/StairsComponent.fbs";
-include "Components/Streetlight.fbs";
+include "Components/StreetlightsComponent.fbs";
 include "Components/StreetlightsStatusKeeper.fbs";
 include "Components/TargetMode.fbs";
 include "Components/TimedModifierTable.fbs";

@@ -265,18 +265,29 @@ namespace NamelessRogue.Engine.Factories
 
                         if (tileObject.Type == TiledObjectType.Point)
                         {
-                            if(tileObject.Class == "streetlight")
+                            if(tileObject.Class == "trafficlight")
 							{
-								var streetlight = new Entity();
-								streetlight.AddComponent(new Position(realSpaceX + (int)tilePosition.X, realSpaceY + (int)tilePosition.Y, floorZ));
-								streetlight.AddComponent(new Drawable("streetlight", new Engine.Utility.Color(1f, 1f, 1f)));
-								streetlight.AddComponent(new Description("Streetlight", ""));
-                                streetlight.AddComponent(new Streetlight());
+								var trafficLight = new Entity();
+								trafficLight.AddComponent(new Position(realSpaceX + (int)tilePosition.X, realSpaceY + (int)tilePosition.Y, floorZ));
+								trafficLight.AddComponent(new Drawable("streetlight", new Engine.Utility.Color(1f, 1f, 1f)));
+								trafficLight.AddComponent(new Description("Traffic light", ""));
+                                trafficLight.AddComponent(new TrafficLight());
 								var tile = worldProvider.GetTile(realSpaceX + (int)tilePosition.X, realSpaceY + (int)tilePosition.Y, floorZ);
-								tile.AddEntity(streetlight);
+								tile.AddEntity(trafficLight);
 							}
 
-							if (tileObject.Class == "waypoint")
+							if(tileObject.Class == "streetlight")
+						{
+							var lamp = new Entity();
+							lamp.AddComponent(new Position(realSpaceX + (int)tilePosition.X, realSpaceY + (int)tilePosition.Y, floorZ));
+							lamp.AddComponent(new Drawable("streetlight", new Engine.Utility.Color(1f, 1f, 1f)));
+							lamp.AddComponent(new Description("Streetlight", ""));
+							lamp.AddComponent(new StreetlightsComponent(ReadLightColor(tileObject)));
+							var tile = worldProvider.GetTile(realSpaceX + (int)tilePosition.X, realSpaceY + (int)tilePosition.Y, floorZ);
+							tile.AddEntity(lamp);
+						}
+
+						if (tileObject.Class == "waypoint")
                             {
 
                             }
@@ -356,6 +367,46 @@ namespace NamelessRogue.Engine.Factories
             return building;
 
         }   
+
+        private static Microsoft.Xna.Framework.Color ReadLightColor(TiledCSPlus.TiledObject tileObject)
+        {
+            var property = tileObject.Properties?.FirstOrDefault(p => p.Name.Equals("lightcolor", StringComparison.OrdinalIgnoreCase));
+            if (property == null || string.IsNullOrWhiteSpace(property.Value))
+            {
+                return StreetlightsComponent.DefaultColor;
+            }
+
+            var value = property.Value.Trim();
+            try
+            {
+                if (value.Contains(","))
+                {
+                    var parts = value.Split(',');
+                    if (parts.Length == 3)
+                    {
+                        return new Microsoft.Xna.Framework.Color(
+                            (byte)Math.Clamp(int.Parse(parts[0].Trim()), 0, 255),
+                            (byte)Math.Clamp(int.Parse(parts[1].Trim()), 0, 255),
+                            (byte)Math.Clamp(int.Parse(parts[2].Trim()), 0, 255));
+                    }
+                }
+                else
+                {
+                    var hex = value.StartsWith("#") ? value.Substring(1) : value;
+                    if (hex.Length == 8)
+                    {
+                        int rgba = Convert.ToInt32(hex, 16);
+                        return new Microsoft.Xna.Framework.Color((byte)(rgba >> 16), (byte)(rgba >> 8), (byte)rgba, (byte)(rgba >> 24));
+                    }
+                }
+            }
+            catch (Exception e) when (e is FormatException or OverflowException)
+            {
+                Debug.WriteLine($"Unparsable lightcolor value '{property.Value}' on streetlight; using default.");
+            }
+
+            return StreetlightsComponent.DefaultColor;
+        }
 
         public static bool onlyOne = true;
         //public static bool onlyOnePath = true;

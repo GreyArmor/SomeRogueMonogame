@@ -1,7 +1,7 @@
 // Day/night post-process: samples the scene buffer and the street-light strength
 // buffer, and writes the graded result to the back buffer. Each pixel's light
-// strength modulates the phase tint: lit pixels keep more of the scene color,
-// dark pixels get the full tint plus a warm lamp glow.
+// color modulates the phase tint: lit pixels keep more of the scene color,
+// dark pixels get the full tint plus a glow in the lamp's own color.
 
 Texture2D SceneTexture;
 Texture2D LightTexture;
@@ -22,8 +22,9 @@ SamplerState LightSampler : register(s1) = sampler_state
 
 float3 Tint;
 float3 Glow;
-float3 StreetlightTint;
 float StreetlightIntensity;
+
+const float StreetlightGlowGain = 0.5;
 
 struct VertexToPixel
 {
@@ -47,14 +48,15 @@ VertexToPixel FullscreenVertexShader(float3 inPos : POSITION, float2 inTexCoord 
 PixelToFrame PostProcessPixelShader(VertexToPixel PSIn)
 {
 	float4 scene = SceneTexture.Sample(SceneSampler, PSIn.TextureCoordinate);
-	float light = LightTexture.Sample(LightSampler, PSIn.TextureCoordinate).r;
+	float3 lightColor = LightTexture.Sample(LightSampler, PSIn.TextureCoordinate).rgb;
 
 	// light = 0 -> full tint (night darkening), light = 1 -> no darkening.
+	float light = saturate(max(max(lightColor.r, lightColor.g), lightColor.b));
 	float3 effectiveTint = lerp(float3(1.0, 1.0, 1.0), Tint, 1.0 - light);
 
 	PixelToFrame Output = (PixelToFrame)0;
 	Output.Color = float4(
-		scene.rgb * effectiveTint + StreetlightTint * light * StreetlightIntensity + Glow,
+		scene.rgb * effectiveTint + lightColor * StreetlightIntensity * StreetlightGlowGain + Glow,
 		scene.a);
 	return Output;
 }

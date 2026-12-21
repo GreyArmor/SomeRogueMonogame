@@ -15,7 +15,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
 {
 	public class StreetlightsRenderingSystem : BaseSystem
 	{
-		public override HashSet<Type> Signature { get; } = new HashSet<Type>() { typeof(Drawable), typeof(Streetlight) };
+		public override HashSet<Type> Signature { get; } = new HashSet<Type>() { typeof(Drawable), typeof(TrafficLight) };
         const int StreeLightSize = 16;
 		Rectangle streetLighRect = new Rectangle(-StreeLightSize, -StreeLightSize, StreeLightSize, StreeLightSize);
 		
@@ -41,7 +41,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
 				if (distance > Constants.DebugVisionRangePlusOne)
 				{ continue; }
 
-				var streetlightComponent = entity.GetComponentOfType<Streetlight>();
+				var streetlightComponent = entity.GetComponentOfType<TrafficLight>();
 				if (streetlightComponent != null)
 				{
 					Vector2 screenPoint = new Vector2((position.X - camera.Position.X) * tileWidth, (position.Y - camera.Position.Y) * tileHeight) + halfTile;
