@@ -50,6 +50,8 @@
          the combo and the char-gated binding from both firing. -->
     <Binding keys="LeftShift OemComma" intent="MoveAscent" />
     <Binding keys="LeftShift OemPeriod" intent="MoveDescent" />
+    <Binding keys="RightShift OemComma" intent="MoveAscent" />
+    <Binding keys="RightShift OemPeriod" intent="MoveDescent" />
     <Binding key="Escape" intent="Escape" />
     <Binding key="Tab" intent="SwitchTarget" />
     <Binding key="D1" intent="QuickBarPress" />

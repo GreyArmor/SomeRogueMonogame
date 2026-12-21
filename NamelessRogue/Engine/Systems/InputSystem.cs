@@ -69,7 +69,6 @@ namespace NamelessRogue.Engine.Systems
             //noDelayTime = 48;
             lastState = Keyboard.GetState();
             var newKeys = lastState.GetPressedKeys();
-            var sameKeys = true;
 
             if (lastState.GetPressedKeyCount() == 0)
             {
@@ -79,19 +78,12 @@ namespace NamelessRogue.Engine.Systems
                 return;
             }
 
-            if (lastKeys.Length == newKeys.Length)
-            {
-                foreach (Keys key in newKeys)
-                {
-                    if (!lastKeys.Contains(key))
-                    {
-                        sameKeys = false;
-                        break;
-                    }
-                }
-            }
+            // Keys newly pressed since the previous frame translate immediately, so a
+            // quick tap (e.g. shift+> for stairs) fires on the first press instead of
+            // waiting for the repeat-delay window; the window only throttles held keys.
+            bool freshPress = newKeys.Any(key => !lastKeys.Contains(key));
 
-            if (sameKeys && delayState>DelayState.ThirdDelay)
+            if (!freshPress && delayState>DelayState.ThirdDelay)
             {
                 delayTime = noDelayTime;
             }
@@ -100,7 +92,7 @@ namespace NamelessRogue.Engine.Systems
 
             InputComponent inputComponent = namelessGame.InputEntity.GetComponentOfType<InputComponent>();
             var diffrence = gameTime.TotalGameTime.TotalMilliseconds - previousGametimeForMove;
-            if (diffrence > delayTime)
+            if (diffrence > delayTime || freshPress)
             {
                // Debug.WriteLine("diff:" + diffrence);
                 inputComponent.IsDelayed = false;
@@ -112,6 +104,10 @@ namespace NamelessRogue.Engine.Systems
                     lastCommand = Char.MinValue;
                 }
 
+                if (freshPress)
+                {
+                    delayState = DelayState.FirstDelay;
+                }
                 delayState++;
 
                 switch (delayState)
