@@ -5,6 +5,7 @@
     <Nullable>disable</Nullable>
     <IsPackable>false</IsPackable>
     <OutputType>Exe</OutputType>
+    <RollForward>Major</RollForward>
   </PropertyGroup>
 
   <ItemGroup>
@@ -18,6 +19,12 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\NamelessRogue\NamelessRogue.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="..\..\NamelessRogue\Content\InputMappings\InputMappings.xml" Link="Content\InputMappings\InputMappings.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
 
 </Project>

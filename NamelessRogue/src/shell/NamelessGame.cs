@@ -288,6 +288,8 @@ namespace NamelessRogue.shell
             spriteBatch = new SpriteBatch(GraphicsDevice);
             SpriteLibrary.Initialize(this);
             new UIContainer(this);
+            InputMappingsLibrary.ClearData();
+            InputMappingsLibrary.LoadData();
             ContextFactory.InitAllContexts(this);
             var viewportEntity = RenderFactory.CreateViewport(settings);
             CameraEntity = viewportEntity;

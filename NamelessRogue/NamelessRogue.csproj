@@ -196,6 +196,12 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<None Update="Content\InputMappings\InputMappings.xml">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
+
+	<ItemGroup>
 	  <Compile Remove="Content\Models\**" />
 	  <Compile Remove="Content\Sprites\Furniture\**" />
 	  <Compile Remove="Content\Sprites\MainMenuScreen\**" />

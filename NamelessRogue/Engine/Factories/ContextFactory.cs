@@ -47,7 +47,7 @@ namespace NamelessRogue.Engine.Factories
 
                 ingameLogicSystems = new List<ISystem>();
 				ingameLogicSystems.Add(new ChunkManagementSystem());
-				ingameLogicSystems.Add(new InputSystem(new IngameKeyIntentTraslator(), game));
+				ingameLogicSystems.Add(new InputSystem(new IngameKeyIntentTraslator("Ingame"), game));
                 ingameLogicSystems.Add(ingameIntentSystem);
                 ingameLogicSystems.Add(new PlayerMovementSystem());
                 ingameLogicSystems.Add(new InteractSystem());
@@ -103,7 +103,7 @@ namespace NamelessRogue.Engine.Factories
             {
                 var systems = new List<ISystem>();
 
-                systems.Add(new InputSystem(new IngameKeyIntentTraslator(), game));
+                systems.Add(new InputSystem(new IngameKeyIntentTraslator("Ingame"), game));
                 systems.Add(new IngameIntentSystem());
                 systems.Add(new InteractSystem());
                 systems.Add(new VisibilitySystem());
@@ -134,7 +134,7 @@ namespace NamelessRogue.Engine.Factories
             {
                 var renderingSystem = new MapRenderingSystem(game.GetSettings(), game.WorldSettings);
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new WorldMapKeyIntentTranslator(), game));
+                systems.Add(new InputSystem(new WorldMapKeyIntentTranslator("WorldMap"), game));
                 systems.Add(new WorldBoardIntentSystem());
                 systems.Add(new WorldBoardScreenSystem(renderingSystem));
                 systems.Add(new SoundPlaySystem());
@@ -289,7 +289,7 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new InventoryKeyIntentTranslator(), game));
+                systems.Add(new InputSystem(new InventoryKeyIntentTranslator("Inventory"), game));
                 systems.Add(new InventoryScreenSystem());
                 systems.Add(new InventorySystem());
                 systems.Add(new ConsumableSystem());
@@ -314,7 +314,7 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new AbilityKeyIntentTranslator(), game));
+                systems.Add(new InputSystem(new AbilityKeyIntentTranslator("AbilityScreen"), game));
                 systems.Add(new AbilityScreenSystem());
                 systems.Add(new ModifierSystem());
                 systems.Add(new SoundPlaySystem());
@@ -337,7 +337,7 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new PickUpKeyIntentTranslator(), game));
+                systems.Add(new InputSystem(new PickUpKeyIntentTranslator("PickUpItem"), game));
                 systems.Add(new PickUpItemScreenSystem());
                 systems.Add(new InventorySystem());
                 systems.Add(new SoundPlaySystem());
@@ -489,7 +489,7 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new IngameKeyIntentTraslator(), game));
+                systems.Add(new InputSystem(new IngameKeyIntentTraslator("Ingame"), game));
                 systems.Add(new DialogIntentSystem());
                 systems.Add(new DialogSystem());
                 systems.Add(new DialogScreenSystem());
@@ -513,7 +513,7 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new IngameKeyIntentTraslator(), game));
+                systems.Add(new InputSystem(new IngameKeyIntentTraslator("Ingame"), game));
                 systems.Add(new PickOptionDialogIntentSystem());
                 systems.Add(new PickOptionItemPickupDialogSystem());
                 systems.Add(new PickOptionDialogScreenSystem());
@@ -539,7 +539,7 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new TradeScreenIntentTranslator(), game));
+                systems.Add(new InputSystem(new TradeScreenIntentTranslator("Trade"), game));
                 systems.Add(new TradeScreenIntentSystem());
                 systems.Add(new TradeScreenSystem());
                 systems.Add(new InventorySystem());

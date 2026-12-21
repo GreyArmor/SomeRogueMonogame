@@ -1,0 +1,148 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Key-to-intent mappings. "key" is a Microsoft.Xna.Framework.Input.Keys enum name,
+  "intent" is a NamelessRogue.Engine.Input.IntentEnum enum name. The optional "char"
+  attribute restricts a binding to keystrokes that produce that character (e.g. shift).
+-->
+<InputMappings>
+  <MappingSet name="Ingame">
+    <Binding key="Up" intent="MoveUp" />
+    <Binding key="W" intent="MoveUp" />
+    <Binding key="NumPad8" intent="MoveUp" />
+    <Binding key="S" intent="MoveDown" />
+    <Binding key="Down" intent="MoveDown" />
+    <Binding key="NumPad2" intent="MoveDown" />
+    <Binding key="A" intent="MoveLeft" />
+    <Binding key="Left" intent="MoveLeft" />
+    <Binding key="NumPad4" intent="MoveLeft" />
+    <Binding key="D" intent="MoveRight" />
+    <Binding key="Right" intent="MoveRight" />
+    <Binding key="NumPad6" intent="MoveRight" />
+    <Binding key="NumPad7" intent="MoveTopLeft" />
+    <Binding key="NumPad9" intent="MoveTopRight" />
+    <Binding key="NumPad1" intent="MoveBottomLeft" />
+    <Binding key="NumPad3" intent="MoveBottomRight" />
+    <Binding key="NumPad5" intent="SkipTurn" />
+    <Binding key="Enter" intent="Enter" />
+    <Binding key="P" intent="PickUpItem" />
+    <Binding key="F5" intent="Quicksave" />
+    <Binding key="F9" intent="Quickload" />
+    <Binding key="Back" intent="ReturnToMainMenu" />
+    <Binding key="F1" intent="OpenStatScreen" />
+    <Binding key="Z" intent="ZoomOut" char="z" />
+    <Binding key="Z" intent="ZoomIn" char="Z" />
+    <Binding key="L" intent="LookAtMode" />
+    <Binding key="F" intent="Fire" />
+    <Binding key="E" intent="Interact" />
+    <Binding key="OemComma" intent="MoveAscent" char="&lt;" />
+    <Binding key="OemPeriod" intent="MoveDescent" char="&gt;" />
+    <Binding key="Escape" intent="Escape" />
+    <Binding key="Tab" intent="SwitchTarget" />
+    <Binding key="D1" intent="QuickBarPress" />
+    <Binding key="D2" intent="QuickBarPress" />
+    <Binding key="D3" intent="QuickBarPress" />
+    <Binding key="D4" intent="QuickBarPress" />
+    <Binding key="D5" intent="QuickBarPress" />
+    <Binding key="D6" intent="QuickBarPress" />
+    <Binding key="D7" intent="QuickBarPress" />
+    <Binding key="D8" intent="QuickBarPress" />
+    <Binding key="D9" intent="QuickBarPress" />
+    <Binding key="D0" intent="QuickBarPress" />
+    <Binding key="C" intent="Chat" />
+  </MappingSet>
+  <MappingSet name="WorldMap">
+    <Binding key="Up" intent="MoveUp" />
+    <Binding key="NumPad8" intent="MoveUp" />
+    <Binding key="NumPad2" intent="MoveDown" />
+    <Binding key="Down" intent="MoveDown" />
+    <Binding key="NumPad4" intent="MoveLeft" />
+    <Binding key="Left" intent="MoveLeft" />
+    <Binding key="NumPad6" intent="MoveRight" />
+    <Binding key="Right" intent="MoveRight" />
+    <Binding key="NumPad7" intent="MoveTopLeft" />
+    <Binding key="NumPad9" intent="MoveTopRight" />
+    <Binding key="NumPad1" intent="MoveBottomLeft" />
+    <Binding key="NumPad3" intent="MoveBottomRight" />
+    <Binding key="Enter" intent="Enter" />
+    <Binding key="Z" intent="ZoomOut" char="z" />
+    <Binding key="Z" intent="ZoomIn" char="Z" />
+  </MappingSet>
+  <MappingSet name="Inventory">
+    <Binding key="Up" intent="MoveUp" />
+    <Binding key="NumPad8" intent="MoveUp" />
+    <Binding key="NumPad2" intent="MoveDown" />
+    <Binding key="Down" intent="MoveDown" />
+    <Binding key="NumPad4" intent="MoveLeft" />
+    <Binding key="Left" intent="MoveLeft" />
+    <Binding key="NumPad6" intent="MoveRight" />
+    <Binding key="Right" intent="MoveRight" />
+    <Binding key="NumPad7" intent="MoveTopLeft" />
+    <Binding key="NumPad9" intent="MoveTopRight" />
+    <Binding key="NumPad1" intent="MoveBottomLeft" />
+    <Binding key="NumPad3" intent="MoveBottomRight" />
+    <Binding key="Enter" intent="Enter" />
+    <Binding key="Escape" intent="Escape" />
+    <Binding key="E" intent="Interact" />
+    <Binding key="Add" intent="Add" />
+    <Binding key="Subtract" intent="Substract" />
+  </MappingSet>
+  <MappingSet name="AbilityScreen">
+    <Binding key="Up" intent="MoveUp" />
+    <Binding key="NumPad8" intent="MoveUp" />
+    <Binding key="NumPad2" intent="MoveDown" />
+    <Binding key="Down" intent="MoveDown" />
+    <Binding key="NumPad4" intent="MoveLeft" />
+    <Binding key="Left" intent="MoveLeft" />
+    <Binding key="NumPad6" intent="MoveRight" />
+    <Binding key="Right" intent="MoveRight" />
+    <Binding key="NumPad7" intent="MoveTopLeft" />
+    <Binding key="NumPad9" intent="MoveTopRight" />
+    <Binding key="NumPad1" intent="MoveBottomLeft" />
+    <Binding key="NumPad3" intent="MoveBottomRight" />
+    <Binding key="Enter" intent="Enter" />
+    <Binding key="Escape" intent="Escape" />
+    <Binding key="E" intent="Interact" />
+    <Binding key="Add" intent="Add" />
+    <Binding key="Subtract" intent="Substract" />
+  </MappingSet>
+  <MappingSet name="PickUpItem">
+    <Binding key="Up" intent="MoveUp" />
+    <Binding key="NumPad8" intent="MoveUp" />
+    <Binding key="NumPad2" intent="MoveDown" />
+    <Binding key="Down" intent="MoveDown" />
+    <Binding key="NumPad4" intent="MoveLeft" />
+    <Binding key="Left" intent="MoveLeft" />
+    <Binding key="NumPad6" intent="MoveRight" />
+    <Binding key="Right" intent="MoveRight" />
+    <Binding key="NumPad7" intent="MoveTopLeft" />
+    <Binding key="NumPad9" intent="MoveTopRight" />
+    <Binding key="NumPad1" intent="MoveBottomLeft" />
+    <Binding key="NumPad3" intent="MoveBottomRight" />
+    <Binding key="Enter" intent="Enter" />
+  </MappingSet>
+  <MappingSet name="Trade">
+    <Binding key="Up" intent="MoveUp" />
+    <Binding key="W" intent="MoveUp" />
+    <Binding key="NumPad8" intent="MoveUp" />
+    <Binding key="S" intent="MoveDown" />
+    <Binding key="Down" intent="MoveDown" />
+    <Binding key="NumPad2" intent="MoveDown" />
+    <Binding key="A" intent="MoveLeft" />
+    <Binding key="Left" intent="MoveLeft" />
+    <Binding key="NumPad4" intent="MoveLeft" />
+    <Binding key="D" intent="MoveRight" />
+    <Binding key="Right" intent="MoveRight" />
+    <Binding key="NumPad6" intent="MoveRight" />
+    <Binding key="NumPad7" intent="MoveTopLeft" />
+    <Binding key="NumPad9" intent="MoveTopRight" />
+    <Binding key="NumPad1" intent="MoveBottomLeft" />
+    <Binding key="NumPad3" intent="MoveBottomRight" />
+    <Binding key="NumPad5" intent="SkipTurn" />
+    <Binding key="Enter" intent="Enter" />
+    <Binding key="P" intent="PickUpItem" />
+    <Binding key="E" intent="Interact" />
+    <Binding key="Escape" intent="Escape" />
+    <Binding key="Tab" intent="SwitchTarget" />
+    <Binding key="T" intent="Trade" />
+  </MappingSet>
+</InputMappings>
