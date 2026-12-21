@@ -34,8 +34,8 @@ namespace NamelessRogue.Engine.PostProcessing
         {
             TimeOfDayPhase.Morning => new DayGrade(new Vector3(1.00f, 0.96f, 0.85f), new Vector3(0.06f, 0.04f, 0.00f)),
             TimeOfDayPhase.Daytime => new DayGrade(new Vector3(1.00f, 1.00f, 1.00f), new Vector3(0.00f, 0.00f, 0.00f)),
-            TimeOfDayPhase.Evening => new DayGrade(new Vector3(0.95f, 0.82f, 0.75f), new Vector3(0.07f, 0.01f, 0.03f)),
-            TimeOfDayPhase.Night   => new DayGrade(new Vector3(0.62f, 0.70f, 0.92f), new Vector3(0.00f, 0.00f, 0.01f)),
+            TimeOfDayPhase.Evening => new DayGrade(new Vector3(0.48f, 0.41f, 0.38f), new Vector3(0.07f, 0.01f, 0.03f)),
+            TimeOfDayPhase.Night   => new DayGrade(new Vector3(0.31f, 0.35f, 0.46f), new Vector3(0.00f, 0.00f, 0.01f)),
             _ => new DayGrade(Vector3.One, Vector3.Zero)
         };
     }

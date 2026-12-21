@@ -26,7 +26,7 @@ namespace NamelessRogue.Engine.PostProcessing
 
         private const int LightSpriteSize = 64;
         private const float StreetlightRadiusTiles = 2f; // lit circle radius, in tiles (zoom-adjusted via tile size)
-        private static readonly Color StreetlightTint = new Color(255, 208, 150); // warm sodium-lamp glow
+        private static readonly Color StreetlightTint = new Color(128, 104, 75); // warm sodium-lamp glow, dimmed
 
         private readonly NamelessGame _game;
         private readonly DayNightState _state;
