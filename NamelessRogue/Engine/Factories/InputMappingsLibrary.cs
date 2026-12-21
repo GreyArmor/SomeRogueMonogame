@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Xml.Serialization;
 using log4net;
 using Microsoft.Xna.Framework.Input;
@@ -9,12 +10,14 @@ using NamelessRogue.Engine.Input;
 namespace NamelessRogue.Engine.Factories
 {
     /// <summary>
-    /// A single key binding: a physical key mapped to an intent, optionally
+    /// A key binding: one or more physical keys mapped to an intent, optionally
     /// gated on the character produced by the keystroke (e.g. shift-modified keys).
+    /// A single-element <see cref="Keys"/> array is a plain key binding; a longer
+    /// array is a combination binding (e.g. Ctrl + W).
     /// </summary>
     public class IntentBinding
     {
-        public Keys Key { get; set; }
+        public Keys[] Keys { get; set; }
         public IntentEnum Intention { get; set; }
         /// <summary>When set, the binding only matches if lastCommand equals this character.</summary>
         public char? RequiredChar { get; set; }
@@ -39,6 +42,8 @@ namespace NamelessRogue.Engine.Factories
     {
         [XmlAttribute("key")]
         public string Key { get; set; }
+        [XmlAttribute("keys")]
+        public string Keys { get; set; }
         [XmlAttribute("intent")]
         public string Intent { get; set; }
         [XmlAttribute("char")]
@@ -72,8 +77,11 @@ namespace NamelessRogue.Engine.Factories
             try
             {
                 XmlSerializer serializer = new XmlSerializer(typeof(InputMappingsData));
-                TextReader reader = new StreamReader(path);
-                var data = (InputMappingsData)serializer?.Deserialize(reader);
+                InputMappingsData data;
+                using (TextReader reader = new StreamReader(path))
+                {
+                    data = (InputMappingsData)serializer.Deserialize(reader);
+                }
                 if (data == null)
                 {
                     Log.Warn($"Input mappings file {path} deserialized to null; all input sets will be empty.");
@@ -85,14 +93,35 @@ namespace NamelessRogue.Engine.Factories
                     var bindings = new List<IntentBinding>();
                     foreach (var binding in set.Bindings)
                     {
-                        if (!Enum.TryParse(binding.Key, ignoreCase: true, out Keys key))
+                        // "keys" (a list, for combinations) takes precedence over "key" (a single key).
+                        var keyAttribute = !string.IsNullOrWhiteSpace(binding.Keys) ? binding.Keys : binding.Key;
+                        if (string.IsNullOrWhiteSpace(keyAttribute))
                         {
-                            Log.Warn($"Input mapping in set '{set.Name}': unknown key '{binding.Key}'; skipped.");
+                            Log.Warn($"Input mapping in set '{set.Name}': binding has neither 'key' nor 'keys'; skipped.");
                             continue;
                         }
+
+                        var tokens = keyAttribute.Split(new[] { ' ', ',', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                        var keys = new List<Keys>();
+                        var keysOk = true;
+                        foreach (var token in tokens)
+                        {
+                            if (!Enum.TryParse(token, ignoreCase: true, out Keys key))
+                            {
+                                Log.Warn($"Input mapping in set '{set.Name}': unknown key '{token}'; skipped.");
+                                keysOk = false;
+                                break;
+                            }
+                            keys.Add(key);
+                        }
+                        if (!keysOk || keys.Count == 0)
+                        {
+                            continue;
+                        }
+
                         if (!Enum.TryParse(binding.Intent, ignoreCase: true, out IntentEnum intention))
                         {
-                            Log.Warn($"Input mapping in set '{set.Name}' for key '{binding.Key}': unknown intent '{binding.Intent}'; skipped.");
+                            Log.Warn($"Input mapping in set '{set.Name}' for key(s) '{keyAttribute}': unknown intent '{binding.Intent}'; skipped.");
                             continue;
                         }
 
@@ -101,13 +130,13 @@ namespace NamelessRogue.Engine.Factories
                         {
                             if (binding.Char.Length != 1)
                             {
-                                Log.Warn($"Input mapping in set '{set.Name}' for key '{binding.Key}': char modifier '{binding.Char}' is not a single character; skipped.");
+                                Log.Warn($"Input mapping in set '{set.Name}' for key(s) '{keyAttribute}': char modifier '{binding.Char}' is not a single character; skipped.");
                                 continue;
                             }
                             requiredChar = binding.Char[0];
                         }
 
-                        bindings.Add(new IntentBinding { Key = key, Intention = intention, RequiredChar = requiredChar });
+                        bindings.Add(new IntentBinding { Keys = keys.ToArray(), Intention = intention, RequiredChar = requiredChar });
                     }
                     Sets[set.Name] = bindings;
                 }
@@ -137,27 +166,70 @@ namespace NamelessRogue.Engine.Factories
         }
 
         /// <summary>
-        /// Resolves a key press to an intent. Bindings gated on a character are preferred;
-        /// a plain binding (no character requirement) is used as fallback. Returns null when
-        /// no binding matches, leaving the caller's intent unset (IntentEnum.None).
+        /// Resolves a single key press to an intent using plain (single-key) bindings only.
+        /// Bindings gated on a character are preferred; a plain binding (no character
+        /// requirement) is used as fallback. Returns null when no binding matches, leaving
+        /// the caller's intent unset (IntentEnum.None).
         /// </summary>
         public static IntentEnum? Resolve(List<IntentBinding> bindings, Keys key, char lastCommand)
         {
             foreach (var binding in bindings)
             {
-                if (binding.Key == key && binding.RequiredChar == lastCommand)
+                if (binding.Keys.Length == 1 && binding.Keys[0] == key && binding.RequiredChar == lastCommand)
                 {
                     return binding.Intention;
                 }
             }
             foreach (var binding in bindings)
             {
-                if (binding.Key == key && binding.RequiredChar == null)
+                if (binding.Keys.Length == 1 && binding.Keys[0] == key && binding.RequiredChar == null)
                 {
                     return binding.Intention;
                 }
             }
             return null;
+        }
+
+        /// <summary>
+        /// Finds the best combination binding that matches the currently pressed keys: every
+        /// key of the binding must be among the pressed keys (extra held keys are allowed).
+        /// The longest matching combination wins; ties are broken by config order. Returns null
+        /// when no combination matches.
+        /// </summary>
+        public static IntentBinding ResolveCombo(List<IntentBinding> bindings, Keys[] pressedKeys, char lastCommand)
+        {
+            IntentBinding best = null;
+            foreach (var binding in bindings)
+            {
+                if (binding.Keys.Length < 2)
+                {
+                    continue;
+                }
+                if (binding.RequiredChar.HasValue && binding.RequiredChar.Value != lastCommand)
+                {
+                    continue;
+                }
+
+                var matches = true;
+                foreach (var key in binding.Keys)
+                {
+                    if (!pressedKeys.Contains(key))
+                    {
+                        matches = false;
+                        break;
+                    }
+                }
+                if (!matches)
+                {
+                    continue;
+                }
+
+                if (best == null || binding.Keys.Length > best.Keys.Length)
+                {
+                    best = binding;
+                }
+            }
+            return best;
         }
     }
 }

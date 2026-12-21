@@ -22,8 +22,21 @@ namespace NamelessRogue.Engine.Input
         public virtual List<Intent> Translate(Keys[] keyCodes, char lastCommand, MouseState mouseState)
         {
             List<Intent> result = new List<Intent>();
+
+            // A matching combination binding wins and absorbs its keys, so the plain
+            // bindings for those keys do not also fire. Any other held keys still resolve.
+            var combo = InputMappingsLibrary.ResolveCombo(bindings, keyCodes, lastCommand);
+            if (combo != null)
+            {
+                result.Add(new Intent(keyCodes.ToList(), lastCommand) { Intention = combo.Intention });
+            }
+
             for (int i = 0; i < keyCodes.Length; i++)
             {
+                if (combo != null && combo.Keys.Contains(keyCodes[i]))
+                {
+                    continue;
+                }
                 var intent = new Intent(keyCodes.ToList(), lastCommand);
                 result.Add(intent);
                 var intention = InputMappingsLibrary.Resolve(bindings, keyCodes[i], lastCommand);

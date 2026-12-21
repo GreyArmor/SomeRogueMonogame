@@ -55,4 +55,48 @@ public class IngameKeyIntentTests
         Assert.Contains(zoomIn, intent => intent.Intention == IntentEnum.ZoomIn);
         Assert.DoesNotContain(zoomIn, intent => intent.Intention == IntentEnum.ZoomOut);
     }
+
+    static IngameKeyIntentTraslator CreateTranslatorFromTempSet(string setXml)
+    {
+        InputMappingsLibrary.ClearData();
+        var path = Path.GetTempFileName();
+        File.WriteAllText(path,
+            "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<InputMappings>\n" + setXml + "\n</InputMappings>");
+        InputMappingsLibrary.LoadData(path);
+        File.Delete(path);
+        return new IngameKeyIntentTraslator("ComboTest");
+    }
+
+    [Fact]
+    public void Combination_OverridesSingleKey_AndAbsorbsIt()
+    {
+        var translator = CreateTranslatorFromTempSet(
+            "  <MappingSet name=\"ComboTest\">\n" +
+            "    <Binding key=\"W\" intent=\"MoveUp\" />\n" +
+            "    <Binding keys=\"LeftControl W\" intent=\"Fire\" />\n" +
+            "  </MappingSet>");
+
+        var combo = translator.Translate(new[] { Keys.LeftControl, Keys.W }, char.MinValue, default(MouseState));
+
+        Assert.Contains(combo, intent => intent.Intention == IntentEnum.Fire);
+        Assert.DoesNotContain(combo, intent => intent.Intention == IntentEnum.MoveUp);
+
+        var single = translator.Translate(new[] { Keys.W }, char.MinValue, default(MouseState));
+        Assert.Contains(single, intent => intent.Intention == IntentEnum.MoveUp);
+    }
+
+    [Fact]
+    public void Combination_DoesNotFire_WhenOnlyPartOfKeysHeld()
+    {
+        var translator = CreateTranslatorFromTempSet(
+            "  <MappingSet name=\"ComboTest\">\n" +
+            "    <Binding key=\"W\" intent=\"MoveUp\" />\n" +
+            "    <Binding keys=\"LeftControl W\" intent=\"Fire\" />\n" +
+            "  </MappingSet>");
+
+        var intents = translator.Translate(new[] { Keys.LeftControl }, char.MinValue, default(MouseState));
+
+        Assert.DoesNotContain(intents, intent => intent.Intention == IntentEnum.Fire);
+        Assert.DoesNotContain(intents, intent => intent.Intention == IntentEnum.MoveUp);
+    }
 }

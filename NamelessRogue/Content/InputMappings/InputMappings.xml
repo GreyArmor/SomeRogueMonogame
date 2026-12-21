@@ -1,11 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Key-to-intent mappings. "key" is a Microsoft.Xna.Framework.Input.Keys enum name,
-  "intent" is a NamelessRogue.Engine.Input.IntentEnum enum name. The optional "char"
-  attribute restricts a binding to keystrokes that produce that character (e.g. shift).
+  Key-to-intent mappings.
+    "key"    - a single Microsoft.Xna.Framework.Input.Keys enum name.
+    "keys"   - a space- or comma-separated list of Keys enum names for a combination,
+               e.g. keys="LeftControl W". Takes precedence over "key" when both are present.
+    "intent" - a NamelessRogue.Engine.Input.IntentEnum enum name.
+    "char"   - optional; restricts the binding to keystrokes that produce that character
+               (e.g. shift-modified keys).
+
+  When several keys are held, the longest matching combination wins and its keys are
+  absorbed (their single-key bindings do not also fire); any other held keys still
+  resolve via their plain bindings.
 -->
 <InputMappings>
   <MappingSet name="Ingame">
+    <!-- Combination example: <Binding keys="LeftControl W" intent="Run" /> -->
     <Binding key="Up" intent="MoveUp" />
     <Binding key="W" intent="MoveUp" />
     <Binding key="NumPad8" intent="MoveUp" />
@@ -36,6 +45,11 @@
     <Binding key="E" intent="Interact" />
     <Binding key="OemComma" intent="MoveAscent" char="&lt;" />
     <Binding key="OemPeriod" intent="MoveDescent" char="&gt;" />
+    <!-- Shift-combo fallbacks so ascent/descent also fire when the character
+         gate misses (e.g. caps lock or TextInput timing). Absorption prevents
+         the combo and the char-gated binding from both firing. -->
+    <Binding keys="LeftShift OemComma" intent="MoveAscent" />
+    <Binding keys="LeftShift OemPeriod" intent="MoveDescent" />
     <Binding key="Escape" intent="Escape" />
     <Binding key="Tab" intent="SwitchTarget" />
     <Binding key="D1" intent="QuickBarPress" />
