@@ -31,6 +31,12 @@ namespace NamelessRogue.Engine.Factories
     public class BuildingFactory {
         const int tilemapTileSize = 32;
         static Dictionary<string, BuildingDataCache> buildingCreationCache = new Dictionary<string, BuildingDataCache>();
+        static int _macroLocationCounter;
+
+        // Building template ids are shared across every instance of the same template, so
+        // macro locations need a per-instance suffix to stay uniquely addressable (the
+        // pedestrian anchor resolves locations by id after load).
+        public static string NextMacroLocationId(string templateId) => $"{templateId}_{_macroLocationCounter++}";
 
         public static Entity CreateDoor(int x, int y, int z, string objectId)
         {
@@ -74,7 +80,7 @@ namespace NamelessRogue.Engine.Factories
             }
             var macroLocation = new MacroLocation()
             {
-                Id = data.Id,
+                Id = NextMacroLocationId(data.Id),
                 ChunkPosition = new Vector3Int(worldSpaceX, worldSpaceY, 0),
                 RealityPosition = new Vector3Int(realSpaceX, realSpaceY, 0),
                 BoundingBox = new Utility.BoundingBox(new Point(realSpaceX, realSpaceY), new Point((int)(realSpaceX + data.Size.X), (int)(realSpaceY + data.Size.Y))),

@@ -49,6 +49,7 @@ include "Components/LineToPlayer.fbs";
 include "Components/ModifierComponentTable.fbs";
 include "Components/ModifiersCollectionTable.fbs";
 include "Components/Movable.fbs";
+include "Components/MacroNavigatorTable.fbs";
 include "Components/OccupiesTile.fbs";
 include "Components/OscillatorMovementAI.fbs";
 include "Components/Player.fbs";

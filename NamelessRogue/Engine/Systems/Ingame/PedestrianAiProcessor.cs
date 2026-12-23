@@ -55,7 +55,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
 			}
 			var waypoints = closestLocation.InternalNodes;
 
-			flowMoveComponent.CurrentMacroNode = waypoints.ToList()[Random.Shared.Next(waypoints.Count)];			
+			flowMoveComponent.SetCurrentMacroNode(waypoints.ToList()[Random.Shared.Next(waypoints.Count)]);			
 
 			CalcultePath(flowMoveComponent);
 
@@ -89,7 +89,91 @@ namespace NamelessRogue.Engine.Systems.Ingame
 					flowMoveComponent.NodeChain = new List<MacroNode>() { closestWaypoint };	
 					flowMoveComponent.CurrentPathIndex = 0;
 				}
+				else
+				{
+					// No usable path for this waypoint; drop stale chains so the pedestrian
+					// finishes the leg instead of walking dead path ids.
+					flowMoveComponent.To = closestWaypoint.RealityPosition.ToPoint();
+					flowMoveComponent.PathChain = new List<int>();
+					flowMoveComponent.NodeChain = new List<MacroNode>() { closestWaypoint };
+				}
 			}
+		}
+
+		/// <summary>
+		/// Rebuilds pedestrian path chains after the macro graph was rebuilt on load, when every
+		/// precalculated path id is stale. Resolves each pedestrian's persisted anchor node
+		/// (location id + node position + type) against the fresh graph and re-derives chains with
+		/// the same rules as runtime path computation.
+		/// </summary>
+		internal static void RebuildPedestrianPaths(NamelessGame namelessGame)
+		{
+			var navigator = namelessGame.MacroNavigator;
+			if (navigator == null || !navigator.Locations.Any())
+				return;
+
+			foreach (var entity in namelessGame.GetEntitiesByComponentClass<FlowMoveComponent>())
+			{
+				var flow = entity.GetComponentOfType<FlowMoveComponent>();
+				if (flow.CurrentState != PedestrianAiState.Move &&
+					flow.CurrentState != PedestrianAiState.WaitForCrossing &&
+					flow.CurrentState != PedestrianAiState.CrossingMove)
+					continue;
+
+				var node = ResolveSavedNode(navigator, flow, entity.GetComponentOfType<Position>()?.Point);
+				if (node == null)
+				{
+					entity.RemoveComponentOfType<AIControlled>();
+					continue;
+				}
+
+				flow.SetCurrentMacroNode(node);
+				CalcultePath(flow);
+				// Saved mid-path progress indexes stale path ids; restart the leg from scratch.
+				flow.CurrentPathIndex = 0;
+
+				if (flow.CurrentState == PedestrianAiState.WaitForCrossing &&
+					flow.NodeChain.All(n => !n.IsCrossingNode()))
+					flow.CurrentState = PedestrianAiState.Move;
+			}
+		}
+
+		/// <summary>
+		/// Resolves a pedestrian's persisted anchor node against the current navigation graph:
+		/// prefers an exact match (location id, node type, position) and falls back to the node
+		/// closest to the destination within the location containing the pedestrian. Returns null
+		/// when neither resolution succeeds.
+		/// </summary>
+		public static MacroNode ResolveSavedNode(MacroNavigator navigator, FlowMoveComponent flow, Vector3Int? entityPosition)
+		{
+			if (!string.IsNullOrEmpty(flow.AnchorLocationId))
+			{
+				var location = navigator.Locations.FirstOrDefault(l => l.Id == flow.AnchorLocationId);
+				if (location != null)
+				{
+					var anchored = location.InternalNodes
+						.Where(n => n.Type == flow.AnchorNodeType)
+						.OrderBy(n => Vector3Int.Distance(n.RealityPosition, flow.AnchorNodePosition))
+						.FirstOrDefault();
+					if (anchored != null)
+						return anchored;
+				}
+
+            }
+
+			if (entityPosition == null)
+				return null;
+
+			var containing = navigator.Locations
+				.Where(l => l.BoundingBox.IsPointInside(entityPosition.Value.X, entityPosition.Value.Y))
+				.FirstOrDefault(x => x.InternalNodes.Any());
+			if (containing == null)
+				return null;
+
+			var destination = new Vector3Int(flow.To.X, flow.To.Y, 0);
+			return containing.InternalNodes
+				.OrderBy(n => Vector3Int.Distance(n.RealityPosition, destination))
+				.FirstOrDefault();
 		}
 
 		private static void HandleFinishedState(Entity entity, FlowMoveComponent flowMoveComponent, NamelessGame game)
@@ -107,7 +191,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
 			}
 			var waypoints = closestLocation.InternalNodes;
 
-			flowMoveComponent.CurrentMacroNode = waypoints.ToList()[Random.Shared.Next(waypoints.Count)];
+			flowMoveComponent.SetCurrentMacroNode(waypoints.ToList()[Random.Shared.Next(waypoints.Count)]);
 
 			CalcultePath(flowMoveComponent);
 
@@ -129,7 +213,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
 						if (flowMoveComponent.PathId == -1)
 						{
 							flowMoveComponent.CurrentState = PedestrianAiState.Finished;
-							flowMoveComponent.CurrentMacroNode = null;
+							flowMoveComponent.SetCurrentMacroNode(null);
 						}
 						else
 						{
@@ -145,15 +229,21 @@ namespace NamelessRogue.Engine.Systems.Ingame
 							}
 						}
 					}
-					game.WorldProvider.MoveEntityIgnoreCharacters(entity,
+					var moved = game.WorldProvider.MoveEntityIgnoreCharacters(entity,
 					nextPoint.Value.X, nextPoint.Value.Y, 0);
+					if (!moved)
+					{
+						// Next tile is impassable; abort the leg so a new waypoint is picked next tick.
+						flowMoveComponent.CurrentState = PedestrianAiState.Finished;
+						flowMoveComponent.SetCurrentMacroNode(null);
+					}
 
 
 				}
 				else
 				{
 					flowMoveComponent.CurrentState = PedestrianAiState.Finished;
-					flowMoveComponent.CurrentMacroNode = null;
+					flowMoveComponent.SetCurrentMacroNode(null);
 				}
 			}
 			catch (Exception ex)
@@ -164,7 +254,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
 				Debug.WriteLine($"flowMoveComponent.CurrentMacroNode.FlowFieldId {flowMoveComponent.CurrentMacroNode.LocationPathId}");
 				Debug.WriteLine($"flowMoveComponent.CurrentMacroNode.RealityPosition {flowMoveComponent.CurrentMacroNode.RealityPosition}");
 				flowMoveComponent.CurrentState = PedestrianAiState.Finished;
-				flowMoveComponent.CurrentMacroNode = null;
+				flowMoveComponent.SetCurrentMacroNode(null);
 			}
 			entity.GetComponentOfType<ActionPoints>().Points = -200;
 		}
@@ -208,7 +298,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
 						if (flowMoveComponent.PathId == -1)
 						{
 							flowMoveComponent.CurrentState = PedestrianAiState.Finished;
-							flowMoveComponent.CurrentMacroNode = null;
+							flowMoveComponent.SetCurrentMacroNode(null);
 						}
 						else
 						{
@@ -221,8 +311,14 @@ namespace NamelessRogue.Engine.Systems.Ingame
 					}
 					//MoveEntitySwapCharacters(entity, worldProvider, namelessGame,
 					//  nextPoint.Value.X, nextPoint.Value.Y, 0);
-					game.WorldProvider.MoveEntityIgnoreCharacters(entity,
+					var moved = game.WorldProvider.MoveEntityIgnoreCharacters(entity,
 					nextPoint.Value.X, nextPoint.Value.Y, 0);
+					if (!moved)
+					{
+						// Next tile is impassable; abort the leg so a new waypoint is picked next tick.
+						flowMoveComponent.CurrentState = PedestrianAiState.Finished;
+						flowMoveComponent.SetCurrentMacroNode(null);
+					}
 
 				
 
@@ -230,7 +326,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
 				else
 				{
 					flowMoveComponent.CurrentState = PedestrianAiState.Finished;
-					flowMoveComponent.CurrentMacroNode = null;
+					flowMoveComponent.SetCurrentMacroNode(null);
 				}
 			}
 			catch (Exception ex)
@@ -241,7 +337,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
 				Debug.WriteLine($"flowMoveComponent.CurrentMacroNode.FlowFieldId {flowMoveComponent.CurrentMacroNode.LocationPathId}");
 				Debug.WriteLine($"flowMoveComponent.CurrentMacroNode.RealityPosition {flowMoveComponent.CurrentMacroNode.RealityPosition}");
 				flowMoveComponent.CurrentState = PedestrianAiState.Finished;
-				flowMoveComponent.CurrentMacroNode = null;
+				flowMoveComponent.SetCurrentMacroNode(null);
 			}
 			entity.GetComponentOfType<ActionPoints>().Points = -200;
 		}

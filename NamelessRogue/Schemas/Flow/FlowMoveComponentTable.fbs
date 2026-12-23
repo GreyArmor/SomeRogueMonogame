@@ -12,5 +12,12 @@ table FlowMoveComponentTable(fs_serializer) {
 	ToX: int;
 	ToY: int;
 	CurrentState: PedestrianAiState = Start;
+	// Persisted anchor for the pedestrian's current macro node, so the path chain can be
+	// rebuilt after load when precalculated path ids are stale.
+	AnchorLocationId: string;
+	AnchorNodeX: int;
+	AnchorNodeY: int;
+	AnchorNodeZ: int;
+	AnchorNodeType: ubyte;
 
 }

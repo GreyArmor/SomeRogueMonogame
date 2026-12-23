@@ -37,6 +37,8 @@ public class CoverageTests
     [InlineData(typeof(NamelessRogue.Engine.Components.ItemComponents.WeaponStats))] // item weapon stats persisted
     [InlineData(typeof(NamelessRogue.Engine.Components.Stats.ArmorStats))] // item armor stats persisted
     [InlineData(typeof(NamelessRogue.Engine.Components.Stats.ResistanceStat))] // item resist stats persisted
+    [InlineData(typeof(NamelessRogue.Engine.Components.AI.Pathfinder.MacroNavigator))] // pedestrian navigation graph persisted
+    [InlineData(typeof(NamelessRogue.Engine.Components.AI.Pathfinder.FlowMoveComponent))] // pedestrian path state persisted
     public void ComponentIsCoveredByMapper(Type componentType)
     {
         Assert.DoesNotContain(componentType, ComponentMapper.GetUncoveredComponentTypes());

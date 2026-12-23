@@ -1,0 +1,39 @@
+attribute "fs_serializer";
+
+namespace NamelessRogue.Serialization.Schemas;
+
+table MacroNodeSeed(fs_serializer) {
+	Id: string;
+	RealityPositionX: int;
+	RealityPositionY: int;
+	RealityPositionZ: int;
+	Type: ubyte;
+}
+
+table MacroLocationSeed(fs_serializer) {
+	Id: string;
+	ChunkPositionX: int;
+	ChunkPositionY: int;
+	ChunkPositionZ: int;
+	RealityPositionX: int;
+	RealityPositionY: int;
+	RealityPositionZ: int;
+	BuildingPositionX: int;
+	BuildingPositionY: int;
+	BuildingPositionZ: int;
+	BoxMinX: int;
+	BoxMinY: int;
+	BoxMaxX: int;
+	BoxMaxY: int;
+	CrossingBoxMinX: int;
+	CrossingBoxMinY: int;
+	CrossingBoxMaxX: int;
+	CrossingBoxMaxY: int;
+	Type: ubyte;
+	InternalNodes: [MacroNodeSeed];
+}
+
+table MacroNavigatorTable(fs_serializer) {
+	Locations: [MacroLocationSeed];
+	CrossingSeeds: [MacroLocationSeed];
+}

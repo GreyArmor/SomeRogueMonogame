@@ -55,8 +55,8 @@ namespace NamelessRogue.Engine.Components.AI.Pathfinder
         public Vector3Int RealityPosition { get; set; } = Vector3Int.Zero;
         public Vector3Int ChunkPosition { get; set; } = Vector3Int.Zero;
         public List<MacroNode> InternalNodes { get; set; } = new List<MacroNode>();
-        public LocationType Type { get; internal set; }
-        public BoundingBox CrossingBox { get; internal set; }
+        public LocationType Type { get; set; }
+        public BoundingBox CrossingBox { get; set; }
     }
     public class MacroNode
     {
@@ -122,32 +122,33 @@ namespace NamelessRogue.Engine.Components.AI.Pathfinder
         public int Distance { get; set; }
     }
 
-    public class MacroNavigator
+    public class MacroNavigator : NamelessRogue.Engine.Components.Component
     {
-        private NamelessGame game;
         public List<MacroLocation> Locations = new List<MacroLocation>();
         public List<MacroLocation> Crossings = new List<MacroLocation>();
 
-        public MacroNavigator(NamelessGame game)
-        {
-            this.game = game;
-        }
-        public void AnalyzeAndConnectLocations()
+        // Seed crossings captured before AnalyzeAndConnectLocations merges them;
+        // persisted so the graph can be rebuilt identically after a load.
+        public List<MacroLocation> CrossingSeeds = new List<MacroLocation>();
+
+        public void AnalyzeAndConnectLocations(NamelessGame game)
         {
             var chSize = Constants.ChunkSize;
+
+            CrossingSeeds = Crossings.ToList();
 
             //first connect the internal nodes of locations to each other
             ConnectLocationInitialInternalNodes(chSize);
 
             CreateCrossingBounds();
 
-            CreateCrossingNodes();
+            CreateCrossingNodes(game);
 
             //then to locations
             ConnectCrossingsToLocations();
 
             //connect internal nodes of locations
-            ConnectLocationInternalNodes(chSize);
+            ConnectLocationInternalNodes(chSize, game);
             //connect corners of overlapping locations
            // ConnectOverlappingLocations();
         }
@@ -245,7 +246,7 @@ namespace NamelessRogue.Engine.Components.AI.Pathfinder
         }
 
         //connects the internal nodes of locations to each other
-        private void ConnectLocationInternalNodes(int chSize)
+        private void ConnectLocationInternalNodes(int chSize, NamelessGame game)
         {
             foreach (var location in Locations)
             {
@@ -272,7 +273,7 @@ namespace NamelessRogue.Engine.Components.AI.Pathfinder
             }
         }
 
-        private void ConnectCrossingPair(MacroLocation locationA, MacroLocation locationB)
+        private void ConnectCrossingPair(MacroLocation locationA, MacroLocation locationB, NamelessGame game)
         {
             foreach (var nodeA in locationA.InternalNodes)
             {
@@ -352,7 +353,7 @@ namespace NamelessRogue.Engine.Components.AI.Pathfinder
             Crossings = mergedCrossings;
         }
 
-        public void CreateCrossingNodes()
+        public void CreateCrossingNodes(NamelessGame game)
         {
             foreach (var crossing in Crossings)
             {
@@ -481,7 +482,7 @@ namespace NamelessRogue.Engine.Components.AI.Pathfinder
             }
         }
 
-        private void ConnectLocationPair(MacroLocation locationA, MacroLocation locationB)
+        private void ConnectLocationPair(MacroLocation locationA, MacroLocation locationB, NamelessGame game)
         {
             foreach (var nodeA in locationA.InternalNodes)
             {

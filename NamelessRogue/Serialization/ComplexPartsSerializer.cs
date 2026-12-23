@@ -719,7 +719,12 @@ public static class ComplexPartsSerializer
 			PathId = component.PathId,
 			ToX = component.To.X,
 			ToY = component.To.Y,
-			CurrentState = (Schemas.PedestrianAiState)component.CurrentState
+			CurrentState = (Schemas.PedestrianAiState)component.CurrentState,
+			AnchorLocationId = component.AnchorLocationId,
+			AnchorNodeX = component.AnchorNodePosition.X,
+			AnchorNodeY = component.AnchorNodePosition.Y,
+			AnchorNodeZ = component.AnchorNodePosition.Z,
+			AnchorNodeType = (byte)component.AnchorNodeType
 		};
 
 		return WriteBuffered(FlowMoveComponentTable.Serializer, table);
@@ -735,13 +740,21 @@ public static class ComplexPartsSerializer
 		pathIndexProp?.SetValue(flow, table.CurrentPathIndex);
 
 		var pathChainProp = componentType.GetProperty("PathChain", BindingFlags.Public | BindingFlags.Instance);
-		pathChainProp?.SetValue(flow, table.PathChain);
+		if (pathChainProp?.GetValue(flow) is List<int> chain)
+		{
+			chain.Clear();
+			foreach (var pathId in table.PathChain ?? Enumerable.Empty<int>()) chain.Add(pathId);
+		}
 
 		var toProp = componentType.GetProperty("To", BindingFlags.Public | BindingFlags.Instance);
 		toProp?.SetValue(flow, new Point(table.ToX, table.ToY));
 
 		var stateProp = componentType.GetProperty("CurrentState", BindingFlags.Public | BindingFlags.Instance);
 		stateProp?.SetValue(flow, (Engine.Components.AI.Pathfinder.PedestrianAiState)table.CurrentState);
+
+		flow.AnchorLocationId = table.AnchorLocationId;
+		flow.AnchorNodePosition = new Vector3Int(table.AnchorNodeX, table.AnchorNodeY, table.AnchorNodeZ);
+		flow.AnchorNodeType = (NodeType)table.AnchorNodeType;
 
 		return flow;
 	}

@@ -126,6 +126,8 @@ public static class ComponentMapper
                     Register<NamelessRogue.Engine.Components.ChunksAndTiles.Chunk, Schemas.ChunkTable>();
                     Register<NamelessRogue.Engine.Components.ChunksAndTiles.ChunkData, Schemas.ChunkDataTable>();
                     Register<WorldTemplate, Schemas.WorldTemplateTable>();
+                    Register<NamelessRogue.Engine.Components.AI.Pathfinder.MacroNavigator, Schemas.MacroNavigatorTable>();
+                    Register<NamelessRogue.Engine.Components.AI.Pathfinder.FlowMoveComponent, Schemas.FlowMoveComponentTable>();
                     Register<StreetlightsStatusKeeper, Schemas.StreetlightsStatusKeeper>();
                     Register<NamelessRogue.Engine.Components.AI.Pathfinder.FlowPathTuple, Schemas.FlowPathTupleTable>();
                     Register<NamelessRogue.Engine.Components.AI.Pathfinder.AStarListPath, Schemas.AStarListPathTable>();
@@ -282,6 +284,7 @@ public static class ComponentMapper
         if (component is NamelessRogue.Engine.Components.ChunksAndTiles.Chunk chunk) return ComplexPartsSerializer.SerializeChunk(chunk, context);
         if (component is NamelessRogue.Engine.Components.ChunksAndTiles.ChunkData chunkData) return ComplexPartsSerializer.SerializeChunkData(chunkData, context);
         if (component is WorldTemplate worldTemplate) return ComplexPartsSerializer.SerializeWorldTemplate(worldTemplate, context);
+        if (component is NamelessRogue.Engine.Components.AI.Pathfinder.MacroNavigator macroNavigator) return SerializeMacroNavigator(macroNavigator);
         if (component is StreetlightsStatusKeeper streetlightsKeeper) return SerializeStreetlightsStatusKeeper(streetlightsKeeper);
         if (component is NamelessRogue.Engine.Components.Physical.ProjectileComponent proj) return ComplexPartsSerializer.SerializeProjectileComponent(proj, context);
         if (component is NamelessRogue.Engine.Components.Environment.AnimatedSpriteObject sprite) return ComplexPartsSerializer.SerializeAnimatedSpriteObject(sprite, context);
@@ -313,6 +316,8 @@ public static class ComponentMapper
         if (componentType == typeof(NamelessRogue.Engine.Components.ChunksAndTiles.Chunk)) return ComplexPartsSerializer.DeserializeChunk(data, componentType, context);
         if (componentType == typeof(NamelessRogue.Engine.Components.ChunksAndTiles.ChunkData)) return ComplexPartsSerializer.DeserializeChunkData(data, componentType, context);
         if (componentType == typeof(WorldTemplate)) return ComplexPartsSerializer.DeserializeWorldTemplate(data, componentType, context);
+        if (componentType == typeof(NamelessRogue.Engine.Components.AI.Pathfinder.MacroNavigator)) return DeserializeMacroNavigator(data, componentType, context);
+        if (componentType == typeof(NamelessRogue.Engine.Components.AI.Pathfinder.FlowMoveComponent)) return ComplexPartsSerializer.DeserializeFlowMoveComponent(data, componentType, context);
         if (componentType == typeof(NamelessRogue.Engine.Components.AI.Pathfinder.FlowPathTuple)) return ComplexPartsSerializer.DeserializeFlowPathTuple(data, componentType, context);
         if (componentType == typeof(NamelessRogue.Engine.Components.AI.Pathfinder.AStarListPath)) return ComplexPartsSerializer.DeserializeAStarListPath(data, componentType, context);
         if (componentType == typeof(NamelessRogue.Engine.Components.Physical.ProjectileComponent)) return ComplexPartsSerializer.DeserializeProjectileComponent(data, componentType, context);
@@ -924,6 +929,90 @@ public static class ComponentMapper
     private static void MapStreetlightsStatusKeeper(object table, Component component)
     {
         ((StreetlightsStatusKeeper)component).VerticalMovementAllowed = ((Schemas.StreetlightsStatusKeeper)table).VerticalMovementAllowed;
+    }
+
+    private static byte[] SerializeMacroNavigator(NamelessRogue.Engine.Components.AI.Pathfinder.MacroNavigator component)
+    {
+        var table = new Schemas.MacroNavigatorTable
+        {
+            Locations = component.Locations.Select(SerializeMacroLocationSeed).ToList(),
+            CrossingSeeds = component.CrossingSeeds.Select(SerializeMacroLocationSeed).ToList(),
+        };
+        return WriteTable(Schemas.MacroNavigatorTable.Serializer, table);
+    }
+
+    private static Schemas.MacroLocationSeed SerializeMacroLocationSeed(NamelessRogue.Engine.Components.AI.Pathfinder.MacroLocation location)
+    {
+        return new Schemas.MacroLocationSeed
+        {
+            Id = location.Id ?? string.Empty,
+            ChunkPositionX = location.ChunkPosition.X,
+            ChunkPositionY = location.ChunkPosition.Y,
+            ChunkPositionZ = location.ChunkPosition.Z,
+            RealityPositionX = location.RealityPosition.X,
+            RealityPositionY = location.RealityPosition.Y,
+            RealityPositionZ = location.RealityPosition.Z,
+            BuildingPositionX = location.BuildingPosition.X,
+            BuildingPositionY = location.BuildingPosition.Y,
+            BuildingPositionZ = location.BuildingPosition.Z,
+            BoxMinX = location.BoundingBox?.Min.X ?? 0,
+            BoxMinY = location.BoundingBox?.Min.Y ?? 0,
+            BoxMaxX = location.BoundingBox?.Max.X ?? 0,
+            BoxMaxY = location.BoundingBox?.Max.Y ?? 0,
+            CrossingBoxMinX = location.CrossingBox?.Min.X ?? 0,
+            CrossingBoxMinY = location.CrossingBox?.Min.Y ?? 0,
+            CrossingBoxMaxX = location.CrossingBox?.Max.X ?? 0,
+            CrossingBoxMaxY = location.CrossingBox?.Max.Y ?? 0,
+            Type = (byte)location.Type,
+            InternalNodes = location.InternalNodes.Select(node => new Schemas.MacroNodeSeed
+            {
+                Id = node.Id ?? string.Empty,
+                RealityPositionX = node.RealityPosition.X,
+                RealityPositionY = node.RealityPosition.Y,
+                RealityPositionZ = node.RealityPosition.Z,
+                Type = (byte)node.Type,
+            }).ToList(),
+        };
+    }
+
+    private static object DeserializeMacroNavigator(ReadOnlyMemory<byte> data, Type componentType, SerializationContext context)
+    {
+        var navigator = (NamelessRogue.Engine.Components.AI.Pathfinder.MacroNavigator)Activator.CreateInstance(componentType);
+        var table = ParseTable(typeof(Schemas.MacroNavigatorTable), data);
+        if (table == null) return null;
+
+        var t = (Schemas.MacroNavigatorTable)table;
+        navigator.Locations = (t.Locations ?? Enumerable.Empty<Schemas.MacroLocationSeed>()).Select(DeserializeMacroLocationSeed).ToList();
+        navigator.Crossings = (t.CrossingSeeds ?? Enumerable.Empty<Schemas.MacroLocationSeed>()).Select(DeserializeMacroLocationSeed).ToList();
+        navigator.CrossingSeeds = (t.CrossingSeeds ?? Enumerable.Empty<Schemas.MacroLocationSeed>()).Select(DeserializeMacroLocationSeed).ToList();
+        return navigator;
+    }
+
+    private static NamelessRogue.Engine.Components.AI.Pathfinder.MacroLocation DeserializeMacroLocationSeed(Schemas.MacroLocationSeed seed)
+    {
+        var location = new NamelessRogue.Engine.Components.AI.Pathfinder.MacroLocation
+        {
+            Id = seed.Id,
+            ChunkPosition = new NamelessRogue.Engine.Utility.Vector3Int(seed.ChunkPositionX, seed.ChunkPositionY, seed.ChunkPositionZ),
+            RealityPosition = new NamelessRogue.Engine.Utility.Vector3Int(seed.RealityPositionX, seed.RealityPositionY, seed.RealityPositionZ),
+            BuildingPosition = new NamelessRogue.Engine.Utility.Vector3Int(seed.BuildingPositionX, seed.BuildingPositionY, seed.BuildingPositionZ),
+            BoundingBox = new NamelessRogue.Engine.Utility.BoundingBox(
+                new Microsoft.Xna.Framework.Point(seed.BoxMinX, seed.BoxMinY),
+                new Microsoft.Xna.Framework.Point(seed.BoxMaxX, seed.BoxMaxY)),
+            CrossingBox = new NamelessRogue.Engine.Utility.BoundingBox(
+                new Microsoft.Xna.Framework.Point(seed.CrossingBoxMinX, seed.CrossingBoxMinY),
+                new Microsoft.Xna.Framework.Point(seed.CrossingBoxMaxX, seed.CrossingBoxMaxY)),
+            Type = (NamelessRogue.Engine.Components.AI.Pathfinder.LocationType)seed.Type,
+        };
+        location.InternalNodes = (seed.InternalNodes ?? Enumerable.Empty<Schemas.MacroNodeSeed>())
+            .Select(node => new NamelessRogue.Engine.Components.AI.Pathfinder.MacroNode(location)
+            {
+                Id = node.Id,
+                RealityPosition = new NamelessRogue.Engine.Utility.Vector3Int(node.RealityPositionX, node.RealityPositionY, node.RealityPositionZ),
+                Type = (NamelessRogue.Engine.Components.AI.Pathfinder.NodeType)node.Type,
+            })
+            .ToList();
+        return location;
     }
 
     private static byte[] SerializeStreetlightsComponent(StreetlightsComponent component)

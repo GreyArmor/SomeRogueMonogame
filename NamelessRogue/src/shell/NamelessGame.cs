@@ -96,7 +96,8 @@ namespace NamelessRogue.shell
 		public Commander Commander { get; set; }
 
         public PathfindingController PathfindingController {get; private set; }
-        public MacroNavigator MacroNavigator { get; private set; }
+        public Entity MacroNavigatorEntity { get; set; }
+        public MacroNavigator MacroNavigator => MacroNavigatorEntity?.GetComponentOfType<MacroNavigator>();
 		// this lookup is very expensive, avoid using in loops
         public List<Entity> GetEntitiesByComponentClass<T>() where T : IComponent
 		{
@@ -127,6 +128,7 @@ namespace NamelessRogue.shell
 			WorldMapCameraEntity = GetEntityByComponentClass<WorldMapCameraComponent>();
 			StreetLightsKeeper = GetEntityByComponentClass<StreetlightsStatusKeeper>();
 			WorldTemplateEntity = GetEntityByComponentClass<WorldTemplate>();
+			MacroNavigatorEntity = GetEntityByComponentClass<MacroNavigator>();
 
 			// TestMapPosition anchors the reality bubble and is runtime-only, so
 			// restore it from the player's position after load.
@@ -164,6 +166,7 @@ namespace NamelessRogue.shell
 		public GameContext ContextToSwitch { get; set; } = null;
 
 		private GameSettings settings;
+		private const string SettingsPath = "GameSettings.json";
 
 		GumService GumUI => GumService.Default;
 
@@ -253,23 +256,20 @@ namespace NamelessRogue.shell
             CurrentGame = new GameInstance();
             DebugDevice = this.GraphicsDevice;
             gameInstance = new GameInstance(6666666);
-            //TODO: move to config later
-            int width = 20;
-            int height = 15;
 
             Commander = new Commander();
 
 			
 
 
-			settings = new GameSettings(width, height);
+			settings = GameSettings.Load(SettingsPath);
 
-			graphics.PreferredBackBufferWidth = (int)(GetActualCharacterWidth() + settings.HudWidth);
-			graphics.PreferredBackBufferHeight = GetActualCharacterHeight();
+			graphics.PreferredBackBufferWidth = settings.PreferredWidth;
+			graphics.PreferredBackBufferHeight = settings.PreferredHeight;
 
-            graphics.IsFullScreen = false;
-            graphics.PreferMultiSampling = true;
-            graphics.SynchronizeWithVerticalRetrace = true;
+            graphics.IsFullScreen = settings.IsFullScreen;
+            graphics.PreferMultiSampling = settings.Multisampling;
+            graphics.SynchronizeWithVerticalRetrace = settings.VSync;
 
             RenderTarget = new RenderTarget2D(
                 GraphicsDevice,
@@ -331,6 +331,12 @@ namespace NamelessRogue.shell
 
         }
 
+        protected override void OnExiting(object sender, ExitingEventArgs args)
+        {
+            settings?.Save(SettingsPath);
+            base.OnExiting(sender, args);
+        }
+
         public void InitializeNewGameInstance(GameInstance gameInstance, WorldTemplate worldTemplate)
         {
 			GameTime zero = new GameTime();
@@ -341,6 +347,9 @@ namespace NamelessRogue.shell
             Entity worldTemplateEntity = new Entity();
             worldTemplateEntity.AddComponent(worldTemplate);
             WorldTemplateEntity = worldTemplateEntity; //TimelineFactory.CreateTimeline(this);       
+
+            MacroNavigatorEntity = new Entity();
+            MacroNavigatorEntity.AddComponent(new MacroNavigator());
 
             ChunkData chunkData = new ChunkData(CurrentGame, worldTemplate.WorldMap);
             worldTemplate.WorldMap.Chunks = chunkData;
@@ -429,7 +438,6 @@ namespace NamelessRogue.shell
 
 
             PathfindingController = new PathfindingController(this, WorldProvider);
-			MacroNavigator = new MacroNavigator(this);
             for (int worldX = 0; worldX < worldTemplate.WorldSize.X; worldX++)
 			{
 				for (int worldY = 0; worldY < worldTemplate.WorldSize.Y; worldY++)
@@ -477,7 +485,7 @@ namespace NamelessRogue.shell
             TargeterEntity = GameInitializer.CreateTargeter();
             WorldMapCameraEntity = GameInitializer.CreateWorldMapCamera();
 			StreetLightsKeeper = GameInitializer.CreateStreetlightsStatusKeeper();
-			MacroNavigator.AnalyzeAndConnectLocations();
+			MacroNavigator.AnalyzeAndConnectLocations(this);
         }
 
         MusicPack musicPack;
@@ -549,7 +557,7 @@ namespace NamelessRogue.shell
 			WorldMapCameraEntity = null;
 			StreetLightsKeeper = null;
 			PathfindingController = null;
-			MacroNavigator = null;
+			MacroNavigatorEntity = null;
 
 			// Keyboard state is runtime-only and never persisted; recreate the input entity.
 			InputEntity = new Entity();
@@ -663,7 +671,6 @@ namespace NamelessRogue.shell
 				if (chunks != null)
 				{
 					PathfindingController = new PathfindingController(this, WorldProvider);
-					MacroNavigator = new MacroNavigator(this);
 				}
 
 				// Screens may still hold item entities from the old session.
@@ -675,6 +682,15 @@ namespace NamelessRogue.shell
                 ChunkManagementSystem chunkManagementSystem = new ChunkManagementSystem();
                 //initialize reality bubble
                 chunkManagementSystem.Update(new GameTime(), this);
+
+				if (chunks != null)
+				{
+					// Rebind the macro graph only after the bubble is populated, so flow
+					// field ids are computed against real chunks; then rebuild each
+					// pedestrian path chain from its persisted node anchor.
+					MacroNavigator?.AnalyzeAndConnectLocations(this);
+					PedestrianAiProcessor.RebuildPedestrianPaths(this);
+				}
 
                 if (chunks != null)
                 {

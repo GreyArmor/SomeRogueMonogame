@@ -1,4 +1,5 @@
 using Microsoft.Xna.Framework;
+using NamelessRogue.Engine.Utility;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -32,5 +33,25 @@ namespace NamelessRogue.Engine.Components.AI.Pathfinder
         public MacroNode CurrentMacroNode { get; set; } = null;
 		public PedestrianAiState CurrentState { get; set; } = PedestrianAiState.Start;
 		public string Log { get; internal set; }
+
+		// Persisted anchor for the current macro node. Path ids in the navigation graph are
+		// recalculated per session, so the chain itself cannot survive a load; the anchor lets
+		// it be rebuilt from the node the pedestrian was heading to.
+		public string AnchorLocationId { get; set; }
+		public Vector3Int AnchorNodePosition { get; set; }
+		public NodeType AnchorNodeType { get; set; }
+
+		public void SetCurrentMacroNode(MacroNode node)
+		{
+			CurrentMacroNode = node;
+			if (node == null)
+			{
+				AnchorLocationId = null;
+				return;
+			}
+			AnchorLocationId = node.ParentLocation?.Id;
+			AnchorNodePosition = node.RealityPosition;
+			AnchorNodeType = node.Type;
+		}
 	}
 }

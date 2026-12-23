@@ -42,6 +42,7 @@ namespace NamelessRogue.Engine.Systems
 				_fadeIn(gameTime.ElapsedGameTime.Milliseconds);
 			}
 
+			var settings = namelessGame.GetSettings();
 
 			while (namelessGame.Commander.DequeueCommand(out PlaySoundCommand command))
 			{
@@ -49,32 +50,32 @@ namespace NamelessRogue.Engine.Systems
 				{
 					bool soundExists = SoundsHolder.SongDictionary.TryGetValue(command.SoundToPlay, out var sound);
 
-                    MediaPlayer.Stop();
-                    if (soundExists)
+					MediaPlayer.Stop();
+					if (soundExists)
 					{
-
+						MediaPlayer.IsMuted = settings.IsMuted;
 						MediaPlayer.Play(sound);
 						MediaPlayer.IsRepeating = true;
 
+						float targetVolume = command.Volume * settings.MusicVolume * settings.MasterVolume;
 						if (songsFadeIn)
 						{
 							MediaPlayer.Volume = 0;
-							maxVolume = command.Volume;
+							maxVolume = targetVolume;
 							isFadingIn = true;
 						}
 						else
 						{
-							MediaPlayer.Volume = command.Volume;
+							MediaPlayer.Volume = targetVolume;
 						}
 					}
-					
 				}
 				else
 				{
-					if (!MediaPlayer.IsMuted)
+					if (!settings.IsMuted)
 					{
 						SoundsHolder.SoundDictionary.TryGetValue(command.SoundToPlay, out var sound);
-						sound?.Play(command.Volume, Random.Shared.NextFloat(0,0.1f), 0);
+						sound?.Play(command.Volume * settings.SfxVolume * settings.MasterVolume, Random.Shared.NextFloat(0,0.1f), 0);
 					}
 				}
 			}
