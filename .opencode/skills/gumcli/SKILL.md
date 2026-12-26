@@ -1,0 +1,127 @@
+---
+name: gumcli
+description: Building, changing and checking a Gum project's UI with the gumcli command-line tool, without the Gum editor. Triggers: gumcli, gumcli edit, describe, an operations file, setVariables, check, codegen, screenshot, svg, making or changing a screen or component in a .gumj or .gumx project.
+---
+
+# gumcli
+
+`gumcli` works on Gum projects without the editor. Install it with
+`dotnet tool install -g GumCli`. Every command that takes a project accepts a
+`.gumj` (JSON, what `gumcli new` creates) or `.gumx` (XML) file.
+
+`gumcli <command> --help` is the reference for your version. The online one is
+<https://docs.flatredball.com/gum/cli>.
+
+## The loop
+
+1. **Create.** `gumcli new MyProject` makes `MyProject/MyProject.gumj` with all
+   the Forms controls. Skip it for an existing project.
+2. **Look.** `gumcli describe MyProject.gumj` lists the elements. Add an element,
+   and `--instance <name>`, to see variables with their types and values. `--short`
+   lists only what was set there. `--state ButtonCategory/Pushed` lists what a state
+   sets, and `--state Default` on a screen everything the screen sets.
+3. **Edit.** Write an operations file and run
+   `gumcli edit MyProject.gumj ops.json`. Read `gumcli edit --help` first: it has
+   a complete example and explains units, anchors, states and copying.
+   `gumcli edit --schema` lists every operation.
+4. **Render.** `gumcli fonts MyProject.gumj` generates missing fonts. Without it,
+   text can draw in the default font. Then
+   `gumcli screenshot MyProject.gumj MyScreen --output out.png`, and look at the
+   picture. `--set Play.ButtonCategoryState=Pushed` shows another state without
+   saving it. Repeat `--size 1280x720` for one picture per window size.
+5. **Measure.** `gumcli layout MyProject.gumj MyScreen` prints where each instance
+   ends up, which ones reach outside the canvas or their parent, and which texts
+   have a broken word or are cut off. Try the longest texts with
+   `--set Item.Title=...`. It takes `--size` and `--zoom` too.
+
+`edit` saves nothing when an operation fails or the edit adds an error, so fix
+the file and run it again. Don't edit element files by hand. If you must, run
+`gumcli check MyProject.gumj` afterwards, because Gum drops a misspelled element
+name without an error (see **gum-file-format**).
+
+If the game uses generated code, run `gumcli codegen-init MyProject.gumj` once,
+then `gumcli codegen MyProject.gumj` after each edit. `--prune` deletes the files
+of deleted or renamed elements.
+
+## Before you build
+
+- **Use the ready-made controls.** The project listing marks the usual one of each
+  kind with `default for`, such as `Controls/ButtonStandard`. For a bar that only
+  shows a value, use `Elements/PercentBar`.
+- **Put your colors in the `Styles` component** that comes with the Forms controls,
+  and link to them. Changing one there then changes it everywhere:
+
+  ```json
+  { "op": "addInstance", "element": "Styles", "name": "PanelColor", "type": "Rectangle", "parent": "Colors",
+    "values": { "IsFilled": true, "FillColor": "#2C3656" } },
+  { "op": "setVariableReferences", "element": "MenuButton", "instance": "Background",
+    "category": "ButtonCategory", "state": "Enabled",
+    "lines": ["FillColor = Components/Styles.PanelColor.FillColor"] }
+  ```
+
+  A Text uses `Color` on the left. `lines` replaces all the lines the instance has
+  in that state. Give each state of the category its own line.
+- **For your own control, `addBehavior` creates the states.** `ButtonBehavior` adds
+  `ButtonCategory`, where `Highlighted` is hover and `Pushed` is pressed.
+  `gumcli describe MyProject.gumj SliderBehavior` lists the instances and states a
+  control needs.
+- **A color is one value:** `"FillColor": "#5C3E2C"`. `"#5C3E2C80"` sets the alpha too.
+  A single channel, such as `FillRed`, takes 0 to 255.
+- **Change numbers from their current value.** In `setVariables`, `add` makes something
+  20 wider, for example, and `multiply` scales it, such as `1.2` for 20% wider.
+- **Make children follow their parent's size**, with `dock` or `RelativeToParent`,
+  so a later size change is one edit.
+- **For an icon that grows with its parent, make your own copy of `Elements/Icon`.**
+  The original's picture keeps its size whatever the instance's `Width` is:
+
+  ```json
+  { "op": "duplicateComponent", "name": "Elements/Icon", "newName": "Elements/SizedIcon" },
+  { "op": "setVariables", "element": "Elements/SizedIcon",
+    "values": { "Width": 32, "WidthUnits": "Absolute", "Height": 32, "HeightUnits": "Absolute" } },
+  { "op": "setVariables", "element": "Elements/SizedIcon", "instance": "IconSprite", "dock": "Fill" },
+  { "op": "addInstance", "element": "Slot", "name": "Item", "type": "Elements/SizedIcon", "anchor": "Center",
+    "values": { "IconCategoryState": "Heart", "Width": 85, "WidthUnits": "PercentageOfParent",
+      "Height": 85, "HeightUnits": "PercentageOfParent" } }
+  ```
+
+## Phones
+
+- **Look at the size a player sees.** A phone lays out in points, not in its screen's
+  pixels: `gumcli screenshot MyProject.gumj MyScreen --zoom --size 844x390` is a
+  common phone held sideways. View the picture at 100%.
+- **Starting points, in that picture:** text at least 12 high, things to touch at least
+  44 by 44. In the project, multiply by canvas height / 390, so on a canvas 720 high
+  that is a `FontSize` of 22 and buttons of 80.
+- **Keep the sides free** for the notch and rounded corners, about 50 on each side in
+  that picture. Backgrounds can go to the edge.
+
+## What goes wrong
+
+- **A size is only pixels when its units are `Absolute`.** `Height` 40 on a
+  `Controls/ButtonStandard` is 40 more than its content. `edit` prints the units
+  when a number looks like pixels but isn't.
+- **The size of the content includes the children's `X` and `Y`.** For 12 free above and
+  below a child at `Y` 12, the parent's `Height` is 12 with `RelativeToChildren`, not 24.
+- **`TextureAddress` `Custom` also sets the texture coordinates.** Put your own
+  coordinates in the same `setVariables` or after it. Earlier ones are replaced.
+- **Change a custom variable's type with `setVariableType`**, which converts the values
+  set for it. Removing and adding the variable loses them.
+- **Scaled images look blocky**, because `TextureFilter` starts as `Point`. Unless it
+  is pixel art, set it with
+  `{ "op": "setProjectProperty", "name": "TextureFilter", "value": "Linear" }`.
+- **`allowHidden` is only for a variable that a component hides from its instances.**
+  It does not unlock one that a state or a variable reference sets. Change that
+  state or reference instead.
+- **UI keeps its pixel size in a larger screenshot.** That is normal. A game scales
+  it with `GumUI.EnableZoomToWindow()`, see
+  <https://docs.flatredball.com/gum/code/layout/resizing-the-game-window>. Add
+  `--zoom` to `screenshot` to see that.
+
+## Output
+
+- Results go to stdout, banners and progress to stderr. `check`, `describe`,
+  `edit` and `layout` take `--json`.
+- Exit code `0` is success, `1` is errors found or a failed operation, `2` is a
+  project that could not be loaded or bad arguments.
+- `gumcli svg` renders to SVG, and `gumcli pack` bundles a project into one
+  `.gumpkg` file. `gumcli --help` lists the rest.
