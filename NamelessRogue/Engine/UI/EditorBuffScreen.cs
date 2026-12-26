@@ -363,33 +363,13 @@ namespace NamelessRogue.Engine.UI
         {
             var directory = contentBuffDirectoryPath;
 
-            var newItemPath = directory + name + ".nrbf";
-            if (string.IsNullOrEmpty(itemId) && File.Exists(newItemPath))
-            {
-                TextReader reader = null;
-                try
-                {
-                    XmlSerializer serializer = new XmlSerializer(typeof(BuffTemplateData));
-                    reader = new StreamReader(newItemPath);
-                    var oldData = (BuffTemplateData)serializer.Deserialize(reader);
-                    itemId = oldData.Id;
-                    reader.Close();
-                }
-                catch (Exception ex)
-                {
-                    if (reader != null)
-                    {
-                        reader.Close();
-                    }
-                    itemId = "";
-                }
-            }
-
             BuffTemplateData data = new BuffTemplateData();
             if (itemId == "" || itemId == null)
             {
                 itemId = Guid.NewGuid().ToString();
             }
+
+            var newItemPath = directory + itemId + ".nrbf";
 
             data.Id = itemId;
             data.Name = name;

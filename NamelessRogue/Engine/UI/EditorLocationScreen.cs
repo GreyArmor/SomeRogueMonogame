@@ -337,38 +337,12 @@ namespace NamelessRogue.Engine.UI
         {
             var directory = contentBuffDirectoryPath;
 
-            var newItemPath = directory + data.name + ".nrlf";
-            if (string.IsNullOrEmpty(data.id))
-            {
-                if (File.Exists(newItemPath))
-                {
-                    TextReader reader = null;
-                    try
-                    {
-                        XmlSerializer serializer = new XmlSerializer(typeof(BuildingTemplateData));
-                        reader = new StreamReader(newItemPath);
-                        var oldData = (BuildingTemplateData)serializer.Deserialize(reader);
-                        data.id = oldData.Id;
-                        reader.Close();
-                    }
-                    catch (Exception ex)
-                    {
-                        if (reader != null)
-                        {
-                            reader.Close();
-                        }
-                        data.Id = "";
-                    }
-                }
-                else
-                {
-                    data.Id = "";
-                }
-            }
             if (data.Id == "" || data.Id == null)
             {
                 data.Id = Guid.NewGuid().ToString();
             }
+
+            var newItemPath = directory + data.Id + ".nrlf";
 
             if (iconPath != string.Empty)
             {

@@ -263,36 +263,12 @@ namespace NamelessRogue.Engine.UI
         {
             var directory = this.contentQuestDirectoryPath;
 
-            var newItemPath = directory + data.Name + ".nrqf";
-            if (File.Exists(newItemPath))
-            {
-                TextReader reader = null;
-                try
-                {
-                    XmlSerializer serializer = new XmlSerializer(typeof(QuestTemplateData));
-                    reader = new StreamReader(newItemPath);
-                    var oldData = (QuestTemplateData)serializer.Deserialize(reader);
-                    if (string.IsNullOrEmpty(this.data.Id))
-                    {
-                        this.data.Id = oldData.Id;
-                    }
-                    reader.Close();
-                }
-                catch (Exception ex)
-                {
-                    if (reader != null)
-                    {
-                        reader.Close();
-                    }
-                    data.Id = "";
-                }
-            }
-
             if (data.Id == "" || data.Id == null)
             {
                 data.Id = Guid.NewGuid().ToString();
             }
 
+            var newItemPath = directory + data.Id + ".nrqf";
 
             using (TextWriter writer = new StreamWriter(newItemPath))
             {

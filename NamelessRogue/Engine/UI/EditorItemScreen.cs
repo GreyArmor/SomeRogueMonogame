@@ -539,33 +539,13 @@ namespace NamelessRogue.Engine.UI
             }
 
 
-            var newItemPath = directory + name + ".nrif";
-            if (string.IsNullOrEmpty(itemId) && File.Exists(newItemPath))
-            {
-                TextReader reader = null;
-                try
-                {
-                    XmlSerializer serializer = new XmlSerializer(typeof(ItemTemplateData));
-                    reader = new StreamReader(newItemPath);
-                    var oldData = (ItemTemplateData)serializer.Deserialize(reader);
-                    itemId = oldData.Id;
-                    reader.Close();
-                }
-                catch (Exception ex)
-                {
-                    if(reader  != null)
-                    {
-                        reader.Close();
-                    }
-                    itemId = "";
-                }
-            }
-
             ItemTemplateData data = new ItemTemplateData();
-            if(itemId == "" || itemId == null)
+            if (itemId == "" || itemId == null)
             {
                 itemId = Guid.NewGuid().ToString();
             }
+
+            var newItemPath = directory + itemId + ".nrif";
 
             data.Id = itemId;
             data.Name = name;

@@ -365,33 +365,13 @@ namespace NamelessRogue.Engine.UI
         {
             var directory = contentDirectoryPath + "\\GameObjects\\Abilities\\";
 
-            var newItemPath = directory + name + ".nraf";
-            if (string.IsNullOrEmpty(itemId) && File.Exists(newItemPath))
-            {
-                TextReader reader = null;
-                try
-                {
-                    XmlSerializer serializer = new XmlSerializer(typeof(AbilityTemplateData));
-                    reader = new StreamReader(newItemPath);
-                    var oldData = (AbilityTemplateData)serializer.Deserialize(reader);
-                    itemId = oldData.Id;
-                    reader.Close();
-                }
-                catch (Exception ex)
-                {
-                    if (reader != null)
-                    {
-                        reader.Close();
-                    }
-                    itemId = "";
-                }
-            }
-
             AbilityTemplateData data = new AbilityTemplateData();
             if (itemId == "" || itemId == null)
             {
                 itemId = Guid.NewGuid().ToString();
             }
+
+            var newItemPath = directory + itemId + ".nraf";
 
             data.Id = itemId;
             data.Name = name;

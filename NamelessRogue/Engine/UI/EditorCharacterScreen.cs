@@ -650,35 +650,14 @@ namespace NamelessRogue.Engine.UI
         private void Save(string directory)
         {
 
-            var newCharacterPath = directory + "\\" + name + ".nrcf";
-
-            if (string.IsNullOrEmpty(characterId) && File.Exists(newCharacterPath))
-            {
-                TextReader reader = null;
-                try
-                {
-                    XmlSerializer serializer = new XmlSerializer(typeof(CharacterTemplateData));
-                    reader  = new StreamReader(currentFilesOfSelectedItemType[currentSelectedFile]);
-                    var oldData = (CharacterTemplateData)serializer.Deserialize(reader);
-                    characterId = oldData.Id;
-                    reader.Close();
-                }
-                catch (Exception ex)
-                {
-                    if(reader != null)
-                    {
-                        reader.Close();
-                    }    
-                    characterId = "";
-                }
-            }
-
-            CharacterTemplateData data = new CharacterTemplateData(); 
-                      
-            if(characterId == "" || characterId ==null)
+            if (characterId == "" || characterId == null)
             {
                 characterId = Guid.NewGuid().ToString();
             }
+
+            var newCharacterPath = directory + "\\" + characterId + ".nrcf";
+
+            CharacterTemplateData data = new CharacterTemplateData();
 
             data.Id = characterId;
             data.Name = name;

@@ -225,36 +225,12 @@ namespace NamelessRogue.Engine.UI
         {
             var directory = this.contentDialogDirectoryPath;
 
-            var newItemPath = directory + name + ".nrdf";
-            if (File.Exists(newItemPath))
-            {
-                TextReader reader = null;
-                try
-                {
-                    XmlSerializer serializer = new XmlSerializer(typeof(DialogData));
-                    reader = new StreamReader(newItemPath);
-                    var oldData = (DialogData)serializer.Deserialize(reader);
-                    if (string.IsNullOrEmpty(this.data.Id))
-                    {
-                        this.data.Id = oldData.Id;
-                    }
-                    reader.Close();
-                }
-                catch (Exception ex)
-                {
-                    if (reader != null)
-                    {
-                        reader.Close();
-                    }
-                    data.Id = "";
-                }
-            }
-
-        
             if (data.Id == "" || data.Id == null)
             {
                 data.Id = Guid.NewGuid().ToString();
             }
+
+            var newItemPath = directory + data.Id + ".nrdf";
 
             DialogData searializationData = new DialogData();
            
