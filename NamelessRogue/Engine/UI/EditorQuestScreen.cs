@@ -56,7 +56,7 @@ namespace NamelessRogue.Engine.UI
                 Directory.CreateDirectory(contentQuestDirectoryPath);
             }
 
-            currentFiles = Directory.GetFiles(contentQuestDirectoryPath);
+            currentFiles = Directory.GetFiles(contentQuestDirectoryPath, "*.nrqf");
             currentFilesNames = currentFiles.Select(path => System.IO.Path.GetFileName(path)).ToArray();
 
             ImGui.Begin("", ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoScrollWithMouse);
@@ -65,7 +65,7 @@ namespace NamelessRogue.Engine.UI
                 ImGui.BeginChild("##fields", new Vector2(fieldsSizeX, uiSize.Y - 100), false, ImGuiWindowFlags.None);
                 {
 
-                    if (ButtonWithSound("Save", buttonSize))
+                    if (ButtonWithSound("Save", buttonSize, data != null && !string.IsNullOrEmpty(data.name)))
                     {
                         Save();
                     }
@@ -78,9 +78,9 @@ namespace NamelessRogue.Engine.UI
                     ImGui.SameLine();
                     if (ButtonWithSound("Delete", buttonSize))
                     {
-                        if (currentFiles.Any())
+                        if (currentFiles.Any() && currentSelectedFile >= 0 && currentSelectedFile < currentFiles.Length)
                         {
-                            File.Delete(currentFiles[currentSelectedFile]);
+                            try { File.Delete(currentFiles[currentSelectedFile]); } catch (Exception ex) { logger.ErrorFormat("Could not delete {0}: {1}", currentFiles[currentSelectedFile], ex.Message); }
                             currentSelectedFile = 0;
                         }
                     }
@@ -138,6 +138,8 @@ namespace NamelessRogue.Engine.UI
                 ImGui.Text("File name");
                 ImGui.InputText("##Name", ref data.name, 128);
 
+                ImGui.Text("Quest Id");
+                ImGui.InputText("##QuestId", ref data.id, 128);
 
                 ImGui.Text("Description");
                 var _temp = data.Description;
@@ -230,6 +232,13 @@ namespace NamelessRogue.Engine.UI
 
         private void Load()
         {
+            if (currentFiles == null || currentSelectedFile < 0 || currentSelectedFile >= currentFiles.Length)
+            {
+                return;
+            }
+
+            try
+            {
             XmlSerializer serializer = new XmlSerializer(typeof(QuestTemplateData));
 
             currentFilePath = currentFiles[currentSelectedFile];
@@ -243,6 +252,11 @@ namespace NamelessRogue.Engine.UI
             data = (QuestTemplateData)serializer.Deserialize(reader);
 
             reader.Close();
+            }
+            catch (Exception ex)
+            {
+                logger.ErrorFormat("Could not load quest {0}: {1}", currentFilePath, ex.Message);
+            }
         }
 
         private void Save()
@@ -258,7 +272,10 @@ namespace NamelessRogue.Engine.UI
                     XmlSerializer serializer = new XmlSerializer(typeof(QuestTemplateData));
                     reader = new StreamReader(newItemPath);
                     var oldData = (QuestTemplateData)serializer.Deserialize(reader);
-                    this.data.Id = oldData.Id;
+                    if (string.IsNullOrEmpty(this.data.Id))
+                    {
+                        this.data.Id = oldData.Id;
+                    }
                     reader.Close();
                 }
                 catch (Exception ex)

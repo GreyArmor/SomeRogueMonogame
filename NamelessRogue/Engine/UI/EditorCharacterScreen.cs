@@ -143,7 +143,7 @@ namespace NamelessRogue.Engine.UI
                 {
                     Directory.CreateDirectory(directory);
                 }
-                currentFilesOfSelectedItemType = Directory.GetFiles(directory);
+                currentFilesOfSelectedItemType = Directory.GetFiles(directory, "*.nrcf");
                 currentFilesOfSelectedItemTypeNames = currentFilesOfSelectedItemType.Select(x => Path.GetFileName(x)).ToArray();
 
             ImGui.Begin("", ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoScrollWithMouse);
@@ -232,7 +232,7 @@ namespace NamelessRogue.Engine.UI
                 {
                     ImGui.BeginChild("##fields", new Vector2(fieldsSizeX, uiSize.Y - 100), false, ImGuiWindowFlags.AlwaysAutoResize);
                     {
-                        if (ButtonWithSound("Save", buttonSize) && name.Any())
+                        if (ButtonWithSound("Save", buttonSize, name.Any()))
                         {
                             Save(directory);
                         }
@@ -245,9 +245,9 @@ namespace NamelessRogue.Engine.UI
                         ImGui.SameLine();
                         if (ButtonWithSound("Delete", buttonSize))
                         {
-                            if (currentFilesOfSelectedItemType.Any())
+                            if (currentFilesOfSelectedItemType.Any() && currentSelectedFile >= 0 && currentSelectedFile < currentFilesOfSelectedItemType.Length)
                             {
-                                File.Delete(currentFilesOfSelectedItemType[currentSelectedFile]);
+                                try { File.Delete(currentFilesOfSelectedItemType[currentSelectedFile]); } catch (Exception ex) { logger.ErrorFormat("Could not delete {0}: {1}", currentFilesOfSelectedItemType[currentSelectedFile], ex.Message); }
                                 currentFilesOfSelectedItemType = null;
                                 currentSelectedFile--;
                             }
@@ -271,16 +271,14 @@ namespace NamelessRogue.Engine.UI
                             EditorCharacterScreenActions = EditorCharacterScreenActions.Back;
                         }
 
-                        if(characterId!="" || characterId == null)
+                        var buttonSizeClipboard = new Vector2(buttonSize.X, 20);
+                        ImGui.Text("Character Id");
+                        ImGui.SetNextItemWidth(fieldsSizeX - buttonSizeClipboard.X - 20);
+                        ImGui.InputText("##CharacterId", ref characterId, 128);
+                        ImGui.SameLine();
+                        if (ButtonWithSound("Copy to clipboard", buttonSizeClipboard, true))
                         {
-                            var buttonSizeClipboard = new Vector2(buttonSize.X, 20);
-                            ImGui.Text($@"Character Id = {characterId}");
-                            ImGui.SameLine();
-                            if (ButtonWithSound("Copy to clipboard", buttonSizeClipboard, true))
-                            {
-                                Clipboard.SetText(characterId);
-                            }
-
+                            Clipboard.SetText(characterId);
                         }
 
                         ImGui.Text("Name");
@@ -573,6 +571,13 @@ namespace NamelessRogue.Engine.UI
 
         private void Load()
         {
+            if (currentFilesOfSelectedItemType == null || currentSelectedFile < 0 || currentSelectedFile >= currentFilesOfSelectedItemType.Length)
+            {
+                return;
+            }
+
+            try
+            {
             XmlSerializer serializer = new XmlSerializer(typeof(CharacterTemplateData));
             TextReader reader = new StreamReader(currentFilesOfSelectedItemType[currentSelectedFile]);
             var data = (CharacterTemplateData)serializer.Deserialize(reader);
@@ -634,6 +639,11 @@ namespace NamelessRogue.Engine.UI
             DroppedItems = data.DroppedItems;
             VendorItems = data.VendorItems;
             reader.Close();
+            }
+            catch (Exception ex)
+            {
+                logger.ErrorFormat("Could not load character file: {0}", ex.Message);
+            }
         }
         //"C:\\Users\\user\\source\\repos\\SomeRogueMonogame\\NamelessRogue\\Content\\GameObjects\\Characters"
         // C:\\Users\\user\\source\\repos\\SomeRogueMonogame\\NamelessRogue\\Content\\GameObjects\\Characters
@@ -642,7 +652,7 @@ namespace NamelessRogue.Engine.UI
 
             var newCharacterPath = directory + "\\" + name + ".nrcf";
 
-            if (File.Exists(newCharacterPath))
+            if (string.IsNullOrEmpty(characterId) && File.Exists(newCharacterPath))
             {
                 TextReader reader = null;
                 try

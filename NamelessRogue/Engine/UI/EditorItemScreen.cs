@@ -109,7 +109,7 @@ namespace NamelessRogue.Engine.UI
         string iconFileName = string.Empty;
         int currentIconCombpBoxItem = 0;
         string selectedIconFile = "";
-        private string itemId;
+        private string itemId = "";
 
         private List<FileReference> AssociatedBuffs = new List<FileReference>();
         private bool buffsPickerDialogue;
@@ -150,7 +150,7 @@ namespace NamelessRogue.Engine.UI
                 {
                     Directory.CreateDirectory(directory);
                 }
-                currentFilesOfSelectedItemType = Directory.GetFiles(directory);
+                currentFilesOfSelectedItemType = Directory.GetFiles(directory, "*.nrif");
                 currentFilesOfSelectedItemTypeNames = currentFilesOfSelectedItemType.Select(x => Path.GetFileName(x)).ToArray();
             }
 
@@ -247,7 +247,7 @@ namespace NamelessRogue.Engine.UI
                             }
                         }
                         ImGui.EndTabBar();
-                        if (ButtonWithSound("Save", buttonSize) && name.Any())
+                        if (ButtonWithSound("Save", buttonSize, name.Any()))
                         {
                             Save();
                             // EditorItemScreenActions = EditorItemScreenActions.Back;
@@ -261,9 +261,9 @@ namespace NamelessRogue.Engine.UI
                         ImGui.SameLine();
                         if (ButtonWithSound("Delete", buttonSize))
                         {
-                            if (currentFilesOfSelectedItemType.Any())
+                            if (currentFilesOfSelectedItemType.Any() && currentSelectedFile >= 0 && currentSelectedFile < currentFilesOfSelectedItemType.Length)
                             {
-                                File.Delete(currentFilesOfSelectedItemType[currentSelectedFile]);
+                                try { File.Delete(currentFilesOfSelectedItemType[currentSelectedFile]); } catch (Exception ex) { logger.ErrorFormat("Could not delete {0}: {1}", currentFilesOfSelectedItemType[currentSelectedFile], ex.Message); }
                                 currentFilesOfSelectedItemType = null;
                             }
                         }
@@ -292,10 +292,9 @@ namespace NamelessRogue.Engine.UI
                             ImGui.EndChild();
                         }
 
-                        if (itemId != "" || itemId == null)
-                        {
-                            ImGui.Text($@"Item Id = {itemId}");
-                        }
+                        ImGui.Text("Item Id");
+                        ImGui.SetNextItemWidth(fieldsSizeX);
+                        ImGui.InputText("##ItemId", ref itemId, 128);
 
                         ImGui.Text("Name");
                         ImGui.SetNextItemWidth(fieldsSizeX);
@@ -541,7 +540,7 @@ namespace NamelessRogue.Engine.UI
 
 
             var newItemPath = directory + name + ".nrif";
-            if (File.Exists(newItemPath))
+            if (string.IsNullOrEmpty(itemId) && File.Exists(newItemPath))
             {
                 TextReader reader = null;
                 try
@@ -639,6 +638,13 @@ namespace NamelessRogue.Engine.UI
 
         private void Load()
         {
+            if (currentFilesOfSelectedItemType == null || currentSelectedFile < 0 || currentSelectedFile >= currentFilesOfSelectedItemType.Length)
+            {
+                return;
+            }
+
+            try
+            {
             XmlSerializer serializer = new XmlSerializer(typeof(ItemTemplateData));
             TextReader reader = new StreamReader(currentFilesOfSelectedItemType[currentSelectedFile]);
             var itemData = (ItemTemplateData)serializer.Deserialize(reader);
@@ -702,6 +708,11 @@ namespace NamelessRogue.Engine.UI
             AssociatedBuffs = itemData.AssociatedBuffs.ToList();
 
             reader.Close();
+            }
+            catch (Exception ex)
+            {
+                logger.ErrorFormat("Could not load item file: {0}", ex.Message);
+            }
         }
     }
 }

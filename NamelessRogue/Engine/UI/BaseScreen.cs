@@ -1,4 +1,5 @@
 ﻿using ImGuiNET;
+using log4net;
 using Microsoft.Xna.Framework;
 using NamelessRogue.Engine.Abstraction;
 using NamelessRogue.Engine.Components.Interaction;
@@ -24,6 +25,7 @@ namespace NamelessRogue.Engine.UI
     public abstract class BaseScreen : IBaseGuiScreen
 	{
 		protected NamelessGame game;
+        protected static readonly log4net.ILog logger = LogManager.GetLogger(typeof(BaseScreen));
         protected System.Numerics.Vector2 uiSize;
         protected Vector2 buttonSize = new Vector2(200, 50);
         public BaseScreen(NamelessGame game)

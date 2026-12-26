@@ -69,7 +69,7 @@ namespace NamelessRogue.Engine.UI
                 Directory.CreateDirectory(contentDialogDirectoryPath);
             }
 
-            currentFiles = Directory.GetFiles(contentDialogDirectoryPath);
+            currentFiles = Directory.GetFiles(contentDialogDirectoryPath, "*.nrdf");
             currentFilesNames = currentFiles.Select(path => System.IO.Path.GetFileName(path)).ToArray();
 
             ImGui.Begin("", ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoMove | ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoScrollWithMouse | ImGuiWindowFlags.NoScrollWithMouse);
@@ -78,7 +78,7 @@ namespace NamelessRogue.Engine.UI
                 ImGui.BeginChild("##fields", new Vector2(fieldsSizeX, uiSize.Y-100), false, ImGuiWindowFlags.None);
                 {
 
-                    if (ButtonWithSound("Save", buttonSize) && name.Any())
+                    if (ButtonWithSound("Save", buttonSize, name.Any()))
                     {
                         Save();
                     }
@@ -91,9 +91,9 @@ namespace NamelessRogue.Engine.UI
                     ImGui.SameLine();
                     if (ButtonWithSound("Delete", buttonSize))
                     {
-                       if (currentFiles.Any())
+                       if (currentFiles.Any() && currentSelectedFile >= 0 && currentSelectedFile < currentFiles.Length)
                        {
-                           File.Delete(currentFiles[currentSelectedFile]);
+                           try { File.Delete(currentFiles[currentSelectedFile]); } catch (Exception ex) { logger.ErrorFormat("Could not delete {0}: {1}", currentFiles[currentSelectedFile], ex.Message); }
                             currentSelectedFile = 0;
                        }
                     }
@@ -114,6 +114,10 @@ namespace NamelessRogue.Engine.UI
                     ImGui.Text("File name");
                     ImGui.SetNextItemWidth(fieldsSizeX);
                     ImGui.InputText("##Name", ref name, 128);
+
+                    ImGui.Text("Dialog Id");
+                    ImGui.SetNextItemWidth(fieldsSizeX);
+                    ImGui.InputText("##DialogId", ref data.Id, 128);
 
                     DrawDialogTree(data, "Root");
 
@@ -230,7 +234,10 @@ namespace NamelessRogue.Engine.UI
                     XmlSerializer serializer = new XmlSerializer(typeof(DialogData));
                     reader = new StreamReader(newItemPath);
                     var oldData = (DialogData)serializer.Deserialize(reader);
-                    this.data.Id = oldData.Id;
+                    if (string.IsNullOrEmpty(this.data.Id))
+                    {
+                        this.data.Id = oldData.Id;
+                    }
                     reader.Close();
                 }
                 catch (Exception ex)
@@ -264,6 +271,13 @@ namespace NamelessRogue.Engine.UI
         {
             XmlSerializer serializer = new XmlSerializer(typeof(DialogData));
 
+            if (currentFiles == null || currentSelectedFile < 0 || currentSelectedFile >= currentFiles.Length)
+            {
+                return;
+            }
+
+            try
+            {
             currentFilePath = currentFiles[currentSelectedFile];
 
             if (currentFilePath == null || !currentFilePath.Any())
@@ -280,6 +294,11 @@ namespace NamelessRogue.Engine.UI
             data.LoadFromData(dtd);
 
             reader.Close();
+            }
+            catch (Exception ex)
+            {
+                logger.ErrorFormat("Could not load dialogue {0}: {1}", currentFilePath, ex.Message);
+            }
         }
     }
     public class DialogDataViewModel

@@ -100,7 +100,7 @@ namespace NamelessRogue.Engine.UI
         string iconFileName = string.Empty;
         int currentIconCombpBoxItem = 0;
         string selectedIconFile = "";
-        private string itemId;
+        private string itemId = "";
         private string[] currentFilesOfSelectedItemType;
         private string[] currentFilesOfSelectedItemTypeNames;
         private string currentFilePath;
@@ -112,7 +112,7 @@ namespace NamelessRogue.Engine.UI
         {
             if(!Directory.Exists(contentBuffDirectoryPath)) { Directory.CreateDirectory(contentBuffDirectoryPath); }
 
-            currentFilesOfSelectedItemType = Directory.GetFiles(contentBuffDirectoryPath);
+            currentFilesOfSelectedItemType = Directory.GetFiles(contentBuffDirectoryPath, "*.nrbf");
             currentFilesOfSelectedItemTypeNames = currentFilesOfSelectedItemType.Select(x => Path.GetFileName(x)).ToArray();
 
             ImGui.Begin("", ImGuiWindowFlags.NoBackground | ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoResize | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoMove);
@@ -214,7 +214,7 @@ namespace NamelessRogue.Engine.UI
                     ImGui.BeginChild("##fields", new Vector2(fieldsSizeX, uiSize.Y), false, ImGuiWindowFlags.None);
                     {
                     
-                        if (ButtonWithSound("Save", buttonSize) && name.Any())
+                        if (ButtonWithSound("Save", buttonSize, name.Any()))
                         {
                             Save();
                             // EditorItemScreenActions = EditorItemScreenActions.Back;
@@ -228,9 +228,9 @@ namespace NamelessRogue.Engine.UI
                         ImGui.SameLine();
                         if (ButtonWithSound("Delete", buttonSize))
                         {
-                            if (currentFilesOfSelectedItemType.Any())
+                            if (currentFilesOfSelectedItemType.Any() && currentSelectedFile >= 0 && currentSelectedFile < currentFilesOfSelectedItemType.Length)
                             {
-                                File.Delete(currentFilesOfSelectedItemType[currentSelectedFile]);
+                                try { File.Delete(currentFilesOfSelectedItemType[currentSelectedFile]); } catch (Exception ex) { logger.ErrorFormat("Could not delete {0}: {1}", currentFilesOfSelectedItemType[currentSelectedFile], ex.Message); }
                                 currentFilesOfSelectedItemType = null;
                             }
                         }
@@ -258,10 +258,9 @@ namespace NamelessRogue.Engine.UI
                             ImGui.EndChild();
                         }
 
-                        if (itemId != "" || itemId == null)
-                        {
-                            ImGui.Text($@"Item Id = {itemId}");
-                        }
+                        ImGui.Text("Item Id");
+                        ImGui.SetNextItemWidth(fieldsSizeX);
+                        ImGui.InputText("##ItemId", ref itemId, 128);
 
                         ImGui.Text("Name");
                         ImGui.SetNextItemWidth(fieldsSizeX);
@@ -365,7 +364,7 @@ namespace NamelessRogue.Engine.UI
             var directory = contentBuffDirectoryPath;
 
             var newItemPath = directory + name + ".nrbf";
-            if (File.Exists(newItemPath))
+            if (string.IsNullOrEmpty(itemId) && File.Exists(newItemPath))
             {
                 TextReader reader = null;
                 try
@@ -431,6 +430,13 @@ namespace NamelessRogue.Engine.UI
 
         private void Load()
         {
+            if (currentFilesOfSelectedItemType == null || currentSelectedFile < 0 || currentSelectedFile >= currentFilesOfSelectedItemType.Length)
+            {
+                return;
+            }
+
+            try
+            {
             XmlSerializer serializer = new XmlSerializer(typeof(BuffTemplateData));
 
             currentFilePath = currentFilesOfSelectedItemType[currentSelectedFile];
@@ -470,6 +476,11 @@ namespace NamelessRogue.Engine.UI
             armorModValue = btd.ArmorModificator;
             resistModValue = btd.ResistanceModificator;
             reader.Close();
+            }
+            catch (Exception ex)
+            {
+                logger.ErrorFormat("Could not load buff {0}: {1}", currentFilePath, ex.Message);
+            }
         }
     }
 }
