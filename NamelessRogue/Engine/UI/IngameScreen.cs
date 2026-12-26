@@ -73,17 +73,24 @@ namespace NamelessRogue.Engine.UI
             var modifiers = game.PlayerEntity.GetComponentOfType<ModifiersCollection>();
             var stats = modifiers.Accumulator.GetComponentOfType<CharacterStats>();
 
+            var actionPoints = game.PlayerEntity.GetComponentOfType<ActionPoints>();
+
             var healthText = stats.Health.Value.ToString() + "//" + (stats.Health.MaxValue.ToString());
             var energyText = stats.Energy.Value.ToString() + "//" + (stats.Energy.MaxValue.ToString());
+            var actionPointsText = actionPoints.Points.ToString() + "//" + 100;
 
             var healthTextSize = ImGui.CalcTextSize(healthText);
             var energyTextSize = ImGui.CalcTextSize(energyText);
+            var actionPointsTextSize = ImGui.CalcTextSize(actionPointsText);
 
             ImGui.SetCursorPos((HudElementsRenderingSystem.HealthPosition - new Microsoft.Xna.Framework.Vector2(0, healthTextSize.Y)).ToNumerics());
             ImGui.Text(healthText);
 
             ImGui.SetCursorPos((HudElementsRenderingSystem.EnergyPosition - new Microsoft.Xna.Framework.Vector2(0, energyTextSize.Y)).ToNumerics());
             ImGui.Text(energyText);
+
+            ImGui.SetCursorPos((HudElementsRenderingSystem.ActionPointsPosition - new Microsoft.Xna.Framework.Vector2(0, actionPointsTextSize.Y)).ToNumerics());
+            ImGui.Text(actionPointsText);
 
 
             ImGui.SetCursorPos(menuPosition);

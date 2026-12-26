@@ -37,6 +37,9 @@ namespace NamelessRogue.Engine.Systems.Ingame
                 {
                     var playerEntity = namelessGame.PlayerEntity;
                     State = TargetingState.Targeting;
+                    targeter.TabulationIndex = 0;
+                    IsAttached = false;
+                    AttachedTarget = null;
                     InputReceiver receiver = new InputReceiver();
 
                     Entity cursorEntity = namelessGame.CursorEntity;
@@ -103,10 +106,10 @@ namespace NamelessRogue.Engine.Systems.Ingame
                         }
 
 
-                        if (targeter.Targets.Count > 0)
+                        var initialTarget = targeter.CurrentTarget;
+                        if (initialTarget != null)
                         {
-                            targeter.TabulationIndex = 0;
-                            var targetPosition = targeter.Targets[targeter.TabulationIndex].GetComponentOfType<Position>();
+                            var targetPosition = initialTarget.GetComponentOfType<Position>();
                             cursorPosition.Point = targetPosition.Point;
                         }
                         else
@@ -127,6 +130,9 @@ namespace NamelessRogue.Engine.Systems.Ingame
                 if (State == TargetingState.Targeting)
                 {
                     targeter.Targets.Clear();
+                    targeter.TabulationIndex = 0;
+                    IsAttached = false;
+                    AttachedTarget = null;
                     var playerEntity = namelessGame.PlayerEntity;
                     State = TargetingState.NotTargeting;
                     InputReceiver receiver = new InputReceiver();
@@ -168,14 +174,15 @@ namespace NamelessRogue.Engine.Systems.Ingame
                 targeter.RemoveEntity(command.TileEntity);
                 if(IsAttached)
                 {
-                    if (targeter.Targets.Count == 0)
+                    var nextTarget = targeter.CurrentTarget;
+                    if (nextTarget == null)
                     {
                         AttachedTarget = null;
                         IsAttached = false;
                     }
                     else
                     {
-                        AttachedTarget = targeter.Targets[targeter.TabulationIndex];
+                        AttachedTarget = nextTarget;
                     }
                 }
             }
@@ -213,9 +220,10 @@ namespace NamelessRogue.Engine.Systems.Ingame
                 {
                     targeter.TabulationIndex = 0;
                 }
-                var targetPosition = targeter.Targets[targeter.TabulationIndex].GetComponentOfType<Position>();
+                var target = targeter.CurrentTarget;
+                var targetPosition = target.GetComponentOfType<Position>();
                 cursorPosition.Point = targetPosition.Point;
-                this.AttachedTarget = targeter.Targets[targeter.TabulationIndex];
+                this.AttachedTarget = target;
             }
         }
     }

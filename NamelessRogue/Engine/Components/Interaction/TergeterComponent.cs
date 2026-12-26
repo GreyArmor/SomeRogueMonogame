@@ -15,18 +15,43 @@ namespace NamelessRogue.Engine.Components.Interaction
 
         public int CurrentTargetingRange { get; set; } = 0;
 
-        internal void RemoveEntity(Entity entity)
+        /// <summary>
+        /// The entity the cursor currently points at, or null when there are no targets.
+        /// The index is normalized into range so callers never index out of bounds.
+        /// </summary>
+        public Entity CurrentTarget
         {
-            if(Targets.Contains(entity))
+            get
             {
-                var currentEntity = Targets[TabulationIndex];
-                var entityTabulationIndex = Targets.IndexOf(entity);
-                if (entityTabulationIndex > TabulationIndex)
-                {                   
-                    TabulationIndex--;
+                if (Targets.Count == 0)
+                {
+                    return null;
                 }
 
-                Targets.Remove(entity);
+                int index = Math.Clamp(TabulationIndex, 0, Targets.Count - 1);
+                return Targets[index];
+            }
+        }
+
+        internal void RemoveEntity(Entity entity)
+        {
+            int index = Targets.IndexOf(entity);
+            if (index < 0)
+            {
+                return;
+            }
+
+            Targets.RemoveAt(index);
+
+            if (index < TabulationIndex)
+            {
+                TabulationIndex--;
+            }
+            else if (index == TabulationIndex && TabulationIndex >= Targets.Count)
+            {
+                // The removed entity was the current target and the last one; clamp so the
+                // cursor stays in range (-1 signals "no targets").
+                TabulationIndex = Targets.Count - 1;
             }
         }
     }

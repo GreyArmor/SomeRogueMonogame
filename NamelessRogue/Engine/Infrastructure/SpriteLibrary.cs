@@ -100,6 +100,7 @@ namespace NamelessRogue.Engine.Infrastructure
             SpriteIdToPath.Add("computer1", "Content\\Sprites\\AnimatedFurniture\\computer1.ase");
             SpriteIdToPath.Add("healthbar", "Content\\Sprites\\healthbar.ase");
             SpriteIdToPath.Add("energybar", "Content\\Sprites\\energybar.ase");
+            SpriteIdToPath.Add("actionpointbar", "Content\\Sprites\\actionpointbar.ase");
             SpriteIdToPath.Add("drone_recon", "Content\\Sprites\\drone_recon.ase");
             SpriteIdToPath.Add("Xelanoi", "Content\\Sprites\\Xelanoi.ase");
             SpriteIdToPath.Add("fire1", "Content\\Sprites\\Fire\\fire1.ase");
@@ -115,6 +116,7 @@ namespace NamelessRogue.Engine.Infrastructure
             AddAnimatedSprite("computer1", "Content\\Sprites\\AnimatedFurniture\\computer1.ase");
             AddAnimatedSprite("healthbar", "Content\\Sprites\\healthbar.ase");
             AddAnimatedSprite("energybar", "Content\\Sprites\\energybar.ase");
+            AddAnimatedSprite("actionpointbar", "Content\\Sprites\\actionpointbar.ase");
             AddAnimatedSprite("drone_recon", "Content\\Sprites\\drone_recon.ase");
             AddAnimatedSprite("Xelanoi", "Content\\Sprites\\Xelanoi.ase");
 
