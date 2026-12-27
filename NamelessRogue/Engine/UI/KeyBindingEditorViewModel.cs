@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Gum.Converters;
 using Gum.DataTypes;
 using Gum.Forms.Controls;
 using Gum.Wireframe;
 using Microsoft.Xna.Framework.Input;
+using RenderingLibrary.Graphics;
 using NamelessRogue.Engine.Factories;
 using NamelessRogue.Engine.Input;
 using NamelessRogue.Engine.UI.GumScreens.Commands.MainMenu;
@@ -23,12 +25,11 @@ namespace NamelessRogue.Engine.UI
         readonly StackPanel root;
         readonly ScrollViewer bindingsContainer;
         readonly List<StackPanel> bindingRows = new();
-        readonly ComboBox setSelector;
+        readonly List<Button> setButtons = new();
         readonly Label statusLabel;
 
         string[] setNames;
         int setIndex;
-        bool updatingSelector;
         string listeningSet;
         IntentEnum listeningIntention;
 
@@ -42,38 +43,46 @@ namespace NamelessRogue.Engine.UI
 
             root.Orientation = Orientation.Vertical;
             root.Spacing = 8;
-            root.Width = 0;
-            root.WidthUnits = DimensionUnitType.RelativeToParent;
-            root.Height = 0;
-            root.HeightUnits = DimensionUnitType.RelativeToParent;
+            // Size the panel to its content and center it on the screen.
+            root.WidthUnits = DimensionUnitType.RelativeToChildren;
+            root.HeightUnits = DimensionUnitType.RelativeToChildren;
+            root.XUnits = GeneralUnitType.PixelsFromMiddle;
+            root.X = 0;
+            root.YUnits = GeneralUnitType.PixelsFromMiddle;
+            root.Y = 0;
+            root.XOrigin = HorizontalAlignment.Center;
+            root.YOrigin = VerticalAlignment.Center;
 
             var title = new Label { Text = "Key Bindings" };
             root.AddChild(title);
 
-            var nav = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            setSelector = new ComboBox { Width = 220, WidthUnits = DimensionUnitType.Absolute };
-            updatingSelector = true;
-            foreach (var setName in setNames)
+            // Tab strip: one button per mapping set; StackPanel spacing keeps them
+            // on a single row. The active set is marked with a "> " text prefix —
+            // Gum's Selected visual state is unreliable (Focused/Highlighted states
+            // override it on click/hover).
+            var nav = new StackPanel
             {
-                setSelector.Items.Add(setName);
-            }
-            if (setNames.Length > 0)
+                Orientation = Orientation.Horizontal,
+                Spacing = 5,
+            };
+            for (int i = 0; i < setNames.Length; i++)
             {
-                setSelector.SelectedIndex = 0;
+                var index = i;
+                var button = new Button { Text = setNames[i] };
+                button.Click += (_, _) => OnSetSelected(index);
+                nav.AddChild(button);
+                setButtons.Add(button);
             }
-            updatingSelector = false;
-            setSelector.SelectionChanged += (_, _) => OnSetSelectionChanged();
-            nav.AddChild(setSelector);
             root.AddChild(nav);
+            UpdateSetLabels();
 
-            // The bindings list can grow taller than the screen, so give it a
-            // fixed share of the parent height and let the ScrollViewer handle overflow.
+            // The bindings list can grow taller than the screen, so cap its height
+            // and let the ScrollViewer handle overflow. Absolute sizes avoid
+            // parent/child sizing cycles now that the root panel fits its children.
             bindingsContainer = new ScrollViewer
             {
-                Width = 0,
-                WidthUnits = DimensionUnitType.RelativeToParent,
-                Height = 70,
-                HeightUnits = DimensionUnitType.PercentageOfParent,
+                Width = 420,
+                Height = 600,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             };
             bindingsContainer.InnerPanel.StackSpacing = 4;
@@ -94,16 +103,25 @@ namespace NamelessRogue.Engine.UI
             Rebuild();
         }
 
-        void OnSetSelectionChanged()
+        void OnSetSelected(int index)
         {
-            if (updatingSelector)
+            if (index == setIndex)
             {
                 return;
             }
-            setIndex = setSelector.SelectedIndex;
+            setIndex = index;
+            UpdateSetLabels();
             listeningSet = null;
             statusLabel.Text = "Click a key to rebind; press Esc to cancel.";
             Rebuild();
+        }
+
+        void UpdateSetLabels()
+        {
+            for (int i = 0; i < setButtons.Count; i++)
+            {
+                setButtons[i].Text = i == setIndex ? "> " + setNames[i] : setNames[i];
+            }
         }
 
         void ResetToDefaults()
@@ -180,9 +198,6 @@ namespace NamelessRogue.Engine.UI
             }
 
             var setName = setNames[setIndex];
-            updatingSelector = true;
-            setSelector.SelectedIndex = setIndex;
-            updatingSelector = false;
 
             foreach (var binding in InputMappingsLibrary.GetSet(setName))
             {
