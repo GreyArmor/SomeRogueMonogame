@@ -430,6 +430,7 @@ namespace NamelessRogue.Engine.Factories
             PickupItemsDialogContext = null;
             TradeScreenContext = null;
             OptionsScreenContext = null;
+            keyBindingEditorContext = null;
             CharacterStatsScreenContext = null;
             editorLocationContext = null;
 
@@ -576,6 +577,27 @@ namespace NamelessRogue.Engine.Factories
 
 				OptionsScreenContext = new GameContext(systems, new List<ISystem>() { uiSystem, gumUI }, new List<IBaseGuiScreen>(), "Options", screen);
 				return OptionsScreenContext;
+			}
+		}
+
+		private static GameContext keyBindingEditorContext;
+		public static GameContext GetKeyBindingEditorContext(NamelessGame game)
+		{
+			if (keyBindingEditorContext != null)
+			{
+				return keyBindingEditorContext;
+			}
+			else
+			{
+				var screen = new StackPanel();
+				var viewModel = new KeyBindingEditorViewModel(game, screen);
+				var systems = new List<ISystem>();
+				systems.Add(new KeyBindingEditorSystem(viewModel));
+				systems.Add(new SoundPlaySystem());
+				var gumUI = new GumUiRenderingSystem(game, worldGenContext, screen, viewModel);
+
+				keyBindingEditorContext = new GameContext(systems, new List<ISystem>() { gumUI }, new List<IBaseGuiScreen>(), "KeyBindings", screen);
+				return keyBindingEditorContext;
 			}
 		}
 

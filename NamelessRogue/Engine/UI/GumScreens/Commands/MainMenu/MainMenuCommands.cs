@@ -13,8 +13,11 @@ namespace NamelessRogue.Engine.UI.GumScreens.Commands.MainMenu
 	internal class MainMenuEditorsCommand : ICommand { }
 	internal class MainMenuWorldGenCommand : ICommand { }
 	internal class MainMenuLoadGameCommand : ICommand { }
+	internal class MainMenuKeyBindingsCommand : ICommand { }
 
 	internal class OptionsScreenBackCommand : ICommand { }
 
 	internal class CharacterStatsScreenBackCommand : ICommand { }
+
+	internal class KeyBindingEditorBackCommand : ICommand { }
 }

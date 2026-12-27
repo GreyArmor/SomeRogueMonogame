@@ -21,6 +21,7 @@ namespace NamelessRogue.Content.GumScreens.GumViewModels
 			mainManuScreen.LoadGameButton.Click += (_, _) => { game.Commander.EnqueueCommand(new MainMenuLoadGameCommand()); };
 			mainManuScreen.WorldGenButton.Click += (_, _) => { game.Commander.EnqueueCommand(new MainMenuWorldGenCommand()); };
 			mainManuScreen.OptionsButton.Click += (_, _) => { game.Commander.EnqueueCommand(new MainMenuOptionCommand()); };
+			mainManuScreen.KeyBindingsButton.Click += (_, _) => { game.Commander.EnqueueCommand(new MainMenuKeyBindingsCommand()); };
 			mainManuScreen.EditorsButton.Click += (_, _) => { game.Commander.EnqueueCommand(new MainMenuEditorsCommand()); };
 			mainManuScreen.ExitButton.Click += (_, _) => { game.Commander.EnqueueCommand(new MainMenuExitCommand()); };
 

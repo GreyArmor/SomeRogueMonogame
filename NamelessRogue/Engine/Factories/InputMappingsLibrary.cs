@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Xml;
 using System.Xml.Serialization;
 using log4net;
 using Microsoft.Xna.Framework.Input;
@@ -61,9 +62,12 @@ namespace NamelessRogue.Engine.Factories
 
         public static Dictionary<string, List<IntentBinding>> Sets = new Dictionary<string, List<IntentBinding>>();
 
+        /// <summary>Path the editor saves to; also where <see cref="LoadData()" /> reads from.</summary>
+        public static string DefaultPath => Path.Combine(Environment.CurrentDirectory, "Content", "InputMappings", "InputMappings.xml");
+
         public static void LoadData()
         {
-            LoadData(Path.Combine(Environment.CurrentDirectory, "Content", "InputMappings", "InputMappings.xml"));
+            LoadData(DefaultPath);
         }
 
         public static void LoadData(string path)
@@ -140,6 +144,7 @@ namespace NamelessRogue.Engine.Factories
                     }
                     Sets[set.Name] = bindings;
                 }
+                CaptureDefaults();
             }
             catch (Exception e)
             {
@@ -151,6 +156,113 @@ namespace NamelessRogue.Engine.Factories
         {
             Sets.Clear();
         }
+
+        static Dictionary<string, List<IntentBinding>> defaults = new Dictionary<string, List<IntentBinding>>();
+
+        /// <summary>Copies the current sets into the defaults snapshot; called after every successful load.</summary>
+        public static void CaptureDefaults()
+        {
+            defaults = Sets.ToDictionary(set => set.Key, set => set.Value.Select(Clone).ToList());
+        }
+
+        /// <summary>Restores the snapshot taken at load time, mutating live lists in place so running translators keep seeing updates.</summary>
+        public static void RestoreDefaults()
+        {
+            foreach (var set in defaults)
+            {
+                if (Sets.TryGetValue(set.Key, out var live))
+                {
+                    live.Clear();
+                    live.AddRange(set.Value.Select(Clone));
+                }
+                else
+                {
+                    Sets[set.Key] = set.Value.Select(Clone).ToList();
+                }
+            }
+        }
+
+        /// <summary>Gets the live binding list for a set, creating an empty one when the set is unknown.</summary>
+        public static List<IntentBinding> EnsureSet(string name)
+        {
+            if (!Sets.TryGetValue(name, out var bindings))
+            {
+                bindings = new List<IntentBinding>();
+                Sets[name] = bindings;
+            }
+            return bindings;
+        }
+
+        /// <summary>Finds a binding for a different intent that already uses any of the given keys.</summary>
+        public static IntentBinding FindConflict(string setName, IntentEnum intention, Keys[] keys)
+        {
+            foreach (var binding in EnsureSet(setName))
+            {
+                if (binding.Intention != intention && binding.Keys.Any(keys.Contains))
+                {
+                    return binding;
+                }
+            }
+            return null;
+        }
+
+        /// <summary>Replaces every binding for <paramref name="intention" /> in the set with a single binding on the given keys.</summary>
+        public static void SetBinding(string setName, IntentEnum intention, Keys[] keys)
+        {
+            var bindings = EnsureSet(setName);
+            bindings.RemoveAll(binding => binding.Intention == intention);
+            bindings.Add(new IntentBinding { Keys = keys, Intention = intention, RequiredChar = null });
+        }
+
+        /// <summary>Removes all bindings for an intent in the set.</summary>
+        public static void ClearBinding(string setName, IntentEnum intention)
+        {
+            EnsureSet(setName).RemoveAll(binding => binding.Intention == intention);
+        }
+
+        /// <summary>Serializes the current sets back to the input mappings XML file.</summary>
+        public static void Save()
+        {
+            Save(DefaultPath);
+        }
+
+        public static void Save(string path)
+        {
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            var data = new InputMappingsData();
+            foreach (var set in Sets)
+            {
+                var setData = new MappingSetData { Name = set.Key };
+                foreach (var binding in set.Value)
+                {
+                    if (binding.Keys.Length == 0)
+                    {
+                        continue;
+                    }
+                    var keyText = string.Join(" ", binding.Keys.Select(key => key.ToString()));
+                    setData.Bindings.Add(new BindingData
+                    {
+                        Intent = binding.Intention.ToString(),
+                        Char = binding.RequiredChar?.ToString(),
+                        Key = binding.Keys.Length <= 1 ? keyText : null,
+                        Keys = binding.Keys.Length > 1 ? keyText : null,
+                    });
+                }
+                data.Sets.Add(setData);
+            }
+
+            XmlSerializer serializer = new XmlSerializer(typeof(InputMappingsData));
+            using XmlWriter writer = XmlWriter.Create(path, new XmlWriterSettings { Indent = true });
+            serializer.Serialize(writer, data);
+        }
+
+        static IntentBinding Clone(IntentBinding binding) =>
+            new IntentBinding { Keys = (Keys[])binding.Keys.Clone(), Intention = binding.Intention, RequiredChar = binding.RequiredChar };
 
         /// <summary>
         /// Returns the bindings for a named set, or an empty list (with a warning) if the set is missing.

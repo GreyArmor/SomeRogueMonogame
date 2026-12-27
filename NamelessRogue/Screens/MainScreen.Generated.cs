@@ -41,6 +41,7 @@ partial class MainScreen : global::Gum.Forms.Controls.FrameworkElement
     public Button OptionsButton { get; protected set; }
     public Button EditorsButton { get; protected set; }
     public Button ExitButton { get; protected set; }
+    public Button KeyBindingsButton { get; protected set; }
 
     public MainScreen(InteractiveGue visual) : base(visual)
     {
@@ -61,6 +62,7 @@ partial class MainScreen : global::Gum.Forms.Controls.FrameworkElement
         OptionsButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<Button>(this.Visual,"OptionsButton");
         EditorsButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<Button>(this.Visual,"EditorsButton");
         ExitButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<Button>(this.Visual,"ExitButton");
+        KeyBindingsButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<Button>(this.Visual,"KeyBindingsButton");
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code

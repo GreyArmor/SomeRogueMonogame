@@ -63,6 +63,18 @@
     <Variable Type="float" Name="ExitButton.Width" SetsValue="true">
       <Value xsi:type="xsd:float">200</Value>
     </Variable>
+    <Variable Type="float" Name="KeyBindingsButton.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">50</Value>
+    </Variable>
+    <Variable Type="string" Name="KeyBindingsButton.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">ContainerInstance</Value>
+    </Variable>
+    <Variable Type="string" Name="KeyBindingsButton.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Key Bindings</Value>
+    </Variable>
+    <Variable Type="float" Name="KeyBindingsButton.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">200</Value>
+    </Variable>
     <Variable Type="float" Name="LoadGameButton.Height" SetsValue="true">
       <Value xsi:type="xsd:float">50</Value>
     </Variable>
@@ -119,5 +131,6 @@
   <Instance Name="OptionsButton" BaseType="Neon/Controls/Button" />
   <Instance Name="EditorsButton" BaseType="Neon/Controls/Button" />
   <Instance Name="ExitButton" BaseType="Neon/Controls/Button" />
+  <Instance Name="KeyBindingsButton" BaseType="Neon/Controls/Button" />
   <Behaviors />
 </ScreenSave>
