@@ -12,14 +12,18 @@ using System.Linq;
 namespace NamelessRogue.Components.Neon.Controls;
 partial class ListBox : global::Gum.Forms.Controls.ListBox
 {
-    [System.Runtime.CompilerServices.ModuleInitializer]
+    #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
+    [global::UnityEngine.RuntimeInitializeOnLoadMethod(global::UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    #else
+    [global::System.Runtime.CompilerServices.ModuleInitializer]
+    #endif
     public static void RegisterRuntimeType()
     {
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("Neon/Controls/ListBox") ?? throw new System.InvalidOperationException("Could not find an element named Neon/Controls/ListBox - did you forget to load a Gum project?");
-            element.SetGraphicalUiElement(visual, RenderingLibrary.SystemManagers.Default);
+            var element = ObjectFinder.Self.GetElementSave("Neon/Controls/ListBox") ?? throw new global::System.InvalidOperationException("Could not find an element named Neon/Controls/ListBox - did you forget to load a Gum project?");
+            element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new ListBox(visual);
             return visual;
         });
@@ -88,7 +92,7 @@ partial class ListBox : global::Gum.Forms.Controls.ListBox
     {
         base.ReactToVisualChanged();
         Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.RectangleRuntime;
-        VerticalScrollBarInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<ScrollBar>(this.Visual,"VerticalScrollBarInstance");
+        VerticalScrollBarInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<ScrollBar>(this.Visual,"VerticalScrollBarInstance");
         ClipContainerInstance = this.Visual?.GetGraphicalUiElementByName("ClipContainerInstance") as global::Gum.GueDeriving.ContainerRuntime;
         InnerPanelInstance = this.Visual?.GetGraphicalUiElementByName("InnerPanelInstance") as global::Gum.GueDeriving.ContainerRuntime;
         ClipAndScrollContainer = this.Visual?.GetGraphicalUiElementByName("ClipAndScrollContainer") as global::Gum.GueDeriving.ContainerRuntime;

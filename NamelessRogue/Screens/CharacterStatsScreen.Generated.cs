@@ -12,19 +12,24 @@ using System.Linq;
 namespace NamelessRogue.Screens;
 partial class CharacterStatsScreen : global::Gum.Forms.Controls.FrameworkElement
 {
-    [System.Runtime.CompilerServices.ModuleInitializer]
+    #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
+    [global::UnityEngine.RuntimeInitializeOnLoadMethod(global::UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    #else
+    [global::System.Runtime.CompilerServices.ModuleInitializer]
+    #endif
     public static void RegisterRuntimeType()
     {
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("CharacterStatsScreen") ?? throw new System.InvalidOperationException("Could not find an element named CharacterStatsScreen - did you forget to load a Gum project?");
-            element.SetGraphicalUiElement(visual, RenderingLibrary.SystemManagers.Default);
+            var element = ObjectFinder.Self.GetElementSave("CharacterStatsScreen") ?? throw new global::System.InvalidOperationException("Could not find an element named CharacterStatsScreen - did you forget to load a Gum project?");
+            element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new CharacterStatsScreen(visual);
             visual.Width = 0;
             visual.WidthUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
             visual.Height = 0;
             visual.HeightUnits = global::Gum.DataTypes.DimensionUnitType.RelativeToParent;
+            visual.HasEvents = false;
             return visual;
         });
         global::Gum.Forms.Controls.FrameworkElement.DefaultFormsTemplates[typeof(CharacterStatsScreen)] = template;
@@ -73,19 +78,19 @@ partial class CharacterStatsScreen : global::Gum.Forms.Controls.FrameworkElement
         ArmorContainer = this.Visual?.GetGraphicalUiElementByName("ArmorContainer") as global::Gum.GueDeriving.ContainerRuntime;
         ResistancesContainer = this.Visual?.GetGraphicalUiElementByName("ResistancesContainer") as global::Gum.GueDeriving.ContainerRuntime;
         DamageContainer = this.Visual?.GetGraphicalUiElementByName("DamageContainer") as global::Gum.GueDeriving.ContainerRuntime;
-        CharacterNameLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<Label>(this.Visual,"CharacterNameLabel");
-        HealthLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<Label>(this.Visual,"HealthLabel");
-        EnergyLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<Label>(this.Visual,"EnergyLabel");
-        SpeedLevel = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<Label>(this.Visual,"SpeedLevel");
-        MoveSpeedLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<Label>(this.Visual,"MoveSpeedLabel");
-        NeuralLoadLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<Label>(this.Visual,"NeuralLoadLabel");
-        MoneyLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<Label>(this.Visual,"MoneyLabel");
-        VisionRangeLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<Label>(this.Visual,"VisionRangeLabel");
+        CharacterNameLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"CharacterNameLabel");
+        HealthLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"HealthLabel");
+        EnergyLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"EnergyLabel");
+        SpeedLevel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"SpeedLevel");
+        MoveSpeedLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"MoveSpeedLabel");
+        NeuralLoadLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"NeuralLoadLabel");
+        MoneyLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"MoneyLabel");
+        VisionRangeLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"VisionRangeLabel");
         LeftContainerTop = this.Visual?.GetGraphicalUiElementByName("LeftContainerTop") as global::Gum.GueDeriving.ContainerRuntime;
-        StackPanelInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<StackPanel>(this.Visual,"StackPanelInstance");
+        StackPanelInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<StackPanel>(this.Visual,"StackPanelInstance");
         LeftCountainerBot = this.Visual?.GetGraphicalUiElementByName("LeftCountainerBot") as global::Gum.GueDeriving.ContainerRuntime;
         AbilityListContainer = this.Visual?.GetGraphicalUiElementByName("AbilityListContainer") as global::Gum.GueDeriving.ContainerRuntime;
-        AbilityItemsControlInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<ItemsControl>(this.Visual,"AbilityItemsControlInstance");
+        AbilityItemsControlInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<ItemsControl>(this.Visual,"AbilityItemsControlInstance");
         AbilityBindingStack = this.Visual?.GetGraphicalUiElementByName("AbilityBindingStack") as global::Gum.GueDeriving.ContainerRuntime;
         CustomInitialize();
     }

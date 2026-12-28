@@ -12,14 +12,18 @@ using System.Linq;
 namespace NamelessRogue.Components.Neon.Controls;
 partial class ComboBox : global::Gum.Forms.Controls.ComboBox
 {
-    [System.Runtime.CompilerServices.ModuleInitializer]
+    #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
+    [global::UnityEngine.RuntimeInitializeOnLoadMethod(global::UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    #else
+    [global::System.Runtime.CompilerServices.ModuleInitializer]
+    #endif
     public static void RegisterRuntimeType()
     {
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("Neon/Controls/ComboBox") ?? throw new System.InvalidOperationException("Could not find an element named Neon/Controls/ComboBox - did you forget to load a Gum project?");
-            element.SetGraphicalUiElement(visual, RenderingLibrary.SystemManagers.Default);
+            var element = ObjectFinder.Self.GetElementSave("Neon/Controls/ComboBox") ?? throw new global::System.InvalidOperationException("Could not find an element named Neon/Controls/ComboBox - did you forget to load a Gum project?");
+            element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new ComboBox(visual);
             return visual;
         });
@@ -87,7 +91,7 @@ partial class ComboBox : global::Gum.Forms.Controls.ComboBox
         base.ReactToVisualChanged();
         Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.RectangleRuntime;
         TextInstance = this.Visual?.GetGraphicalUiElementByName("TextInstance") as global::Gum.GueDeriving.TextRuntime;
-        ListBoxInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.TryGetFrameworkElementByName<ListBox>(this.Visual,"ListBoxInstance");
+        ListBoxInstance = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<ListBox>(this.Visual,"ListBoxInstance");
         IconInstance = this.Visual?.GetGraphicalUiElementByName("IconInstance") as global::Gum.GueDeriving.TextRuntime;
         BorderInstance = this.Visual?.GetGraphicalUiElementByName("BorderInstance") as global::Gum.GueDeriving.RectangleRuntime;
         FocusedIndicator = this.Visual?.GetGraphicalUiElementByName("FocusedIndicator") as global::Gum.GueDeriving.RectangleRuntime;

@@ -1,0 +1,97 @@
+//Code for Neon/Controls/ListBoxItem (Container)
+using Gum;
+using Gum.Converters;
+using Gum.DataTypes;
+using Gum.GueDeriving;
+using Gum.Managers;
+using Gum.Wireframe;
+using GumRuntime;
+using RenderingLibrary.Graphics;
+using System.Linq;
+namespace NamelessRogue.Components.Neon.Controls;
+partial class ListBoxItem : global::Gum.Forms.Controls.ListBoxItem
+{
+    #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
+    [global::UnityEngine.RuntimeInitializeOnLoadMethod(global::UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    #else
+    [global::System.Runtime.CompilerServices.ModuleInitializer]
+    #endif
+    public static void RegisterRuntimeType()
+    {
+        var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
+        {
+            var visual = new global::Gum.GueDeriving.ContainerRuntime();
+            var element = ObjectFinder.Self.GetElementSave("Neon/Controls/ListBoxItem") ?? throw new global::System.InvalidOperationException("Could not find an element named Neon/Controls/ListBoxItem - did you forget to load a Gum project?");
+            element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
+            if(createForms) visual.FormsControlAsObject = new ListBoxItem(visual);
+            return visual;
+        });
+        global::Gum.Forms.Controls.FrameworkElement.DefaultFormsTemplates[typeof(ListBoxItem)] = template;
+        global::Gum.Forms.Controls.FrameworkElement.DefaultFormsTemplates[typeof(global::Gum.Forms.Controls.ListBoxItem)] = template;
+        ElementSaveExtensions.RegisterGueInstantiation("Neon/Controls/ListBoxItem", () => 
+        {
+            var gue = template.CreateContent(null, true) as InteractiveGue;
+            return gue;
+        });
+    }
+    public enum ListBoxItemCategory
+    {
+        Enabled,
+        Highlighted,
+        Selected,
+        Focused,
+        Disabled,
+    }
+
+    ListBoxItemCategory? _listBoxItemCategoryState;
+    public ListBoxItemCategory? ListBoxItemCategoryState
+    {
+        get => _listBoxItemCategoryState;
+        set
+        {
+            _listBoxItemCategoryState = value;
+            if(value != null)
+            {
+                if(Visual.Categories.ContainsKey("ListBoxItemCategory"))
+                {
+                    var category = Visual.Categories["ListBoxItemCategory"];
+                    var state = category.States.Find(item => item.Name == value.ToString());
+                    this.Visual.ApplyState(state);
+                }
+                else
+                {
+                    var category = ((global::Gum.DataTypes.ElementSave)this.Visual.Tag).Categories.FirstOrDefault(item => item.Name == "ListBoxItemCategory");
+                    var state = category.States.Find(item => item.Name == value.ToString());
+                    this.Visual.ApplyState(state);
+                }
+            }
+        }
+    }
+    public RectangleRuntime Background { get; protected set; }
+    public TextRuntime TextInstance { get; protected set; }
+
+    public string ListItemDisplayText
+    {
+        get => TextInstance.Text;
+        set => TextInstance.Text = value;
+    }
+
+    public ListBoxItem(InteractiveGue visual) : base(visual)
+    {
+    }
+    public ListBoxItem()
+    {
+
+
+
+    }
+    protected override void ReactToVisualChanged()
+    {
+        base.ReactToVisualChanged();
+        Background = this.Visual?.GetGraphicalUiElementByName("Background") as global::Gum.GueDeriving.RectangleRuntime;
+        TextInstance = this.Visual?.GetGraphicalUiElementByName("TextInstance") as global::Gum.GueDeriving.TextRuntime;
+        CustomInitialize();
+    }
+    //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
+    partial void CustomInitialize();
+}

@@ -1,6 +1,8 @@
 ﻿using Microsoft.Xna.Framework;
+using NamelessRogue.Engine.Components;
 using NamelessRogue.Engine.Factories;
 using NamelessRogue.Engine.UI.GumScreens.Commands.MainMenu;
+using NamelessRogue.Screens;
 using NamelessRogue.shell;
 using System;
 using System.Collections.Generic;
@@ -17,6 +19,31 @@ namespace NamelessRogue.Engine.Systems.Ingame
 			{
 				namelessGame.ContextToSwitch = ContextFactory.GetMainMenuContext(namelessGame);
 			}
+
+			while (namelessGame.Commander.DequeueCommand(out OptionsScreenApplyCommand command))
+			{
+				if (namelessGame.CurrentContext?.GumScreen is OptionsScreen screen)
+				{
+					ReadControls(namelessGame.GetSettings(), screen);
+				}
+				namelessGame.ApplySettings();
+			}
+		}
+
+		private static void ReadControls(GameSettings settings, OptionsScreen screen)
+		{
+			settings.IsFullScreen = screen.FullScreenCheckbox.IsChecked == true;
+			settings.VSync = screen.VSyncCheckbox.IsChecked == true;
+			settings.Multisampling = screen.MultisamplingCheckbox.IsChecked == true;
+			settings.IsMuted = screen.MuteCheckbox.IsChecked == true;
+			if (int.TryParse(screen.WidthBox.Text, out var width)) settings.PreferredWidth = width;
+			if (int.TryParse(screen.HeightBox.Text, out var height)) settings.PreferredHeight = height;
+			settings.FontSize = (int)screen.FontSizeSlider.Value;
+			settings.Zoom = (int)screen.ZoomSlider.Value;
+			settings.HudWidth = (float)screen.HudWidthSlider.Value;
+			settings.MasterVolume = (float)screen.MasterVolumeSlider.Value;
+			settings.MusicVolume = (float)screen.MusicSlider.Value;
+			settings.SfxVolume = (float)screen.SFXSlider.Value;
 		}
 	}
 }

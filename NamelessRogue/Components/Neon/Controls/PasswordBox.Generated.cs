@@ -11,14 +11,18 @@ using System.Linq;
 namespace NamelessRogue.Components.Neon.Controls;
 partial class PasswordBox : global::Gum.Forms.Controls.PasswordBox
 {
-    [System.Runtime.CompilerServices.ModuleInitializer]
+    #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
+    [global::UnityEngine.RuntimeInitializeOnLoadMethod(global::UnityEngine.RuntimeInitializeLoadType.SubsystemRegistration)]
+    #else
+    [global::System.Runtime.CompilerServices.ModuleInitializer]
+    #endif
     public static void RegisterRuntimeType()
     {
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("Neon/Controls/PasswordBox") ?? throw new System.InvalidOperationException("Could not find an element named Neon/Controls/PasswordBox - did you forget to load a Gum project?");
-            element.SetGraphicalUiElement(visual, RenderingLibrary.SystemManagers.Default);
+            var element = ObjectFinder.Self.GetElementSave("Neon/Controls/PasswordBox") ?? throw new global::System.InvalidOperationException("Could not find an element named Neon/Controls/PasswordBox - did you forget to load a Gum project?");
+            element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new PasswordBox(visual);
             return visual;
         });
@@ -71,11 +75,6 @@ partial class PasswordBox : global::Gum.Forms.Controls.PasswordBox
     public RectangleRuntime CaretInstance { get; protected set; }
     public RectangleRuntime BorderInstance { get; protected set; }
 
-    public string Placeholder
-    {
-        get => PlaceholderTextInstance.Text;
-        set => PlaceholderTextInstance.Text = value;
-    }
 
     public PasswordBox(InteractiveGue visual) : base(visual)
     {

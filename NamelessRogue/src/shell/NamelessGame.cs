@@ -216,6 +216,27 @@ namespace NamelessRogue.shell
 			this.settings = settings;
 		}
 
+		/// <summary>
+		/// Applies the current settings to the graphics device and viewport, then persists them.
+		/// </summary>
+		public void ApplySettings()
+		{
+			graphics.PreferredBackBufferWidth = settings.PreferredWidth;
+			graphics.PreferredBackBufferHeight = settings.PreferredHeight;
+			graphics.IsFullScreen = settings.IsFullScreen;
+			graphics.ApplyChanges();
+
+			var screen = CameraEntity?.GetComponentOfType<Screen>();
+			if (screen != null)
+			{
+				screen.Width = settings.GetWidthZoomed();
+				screen.Height = settings.GetHeightZoomed();
+				screen.Resize();
+			}
+
+			settings.Save(SettingsPath);
+		}
+
 		GraphicsDeviceManager graphics;
 		SpriteBatch spriteBatch;
 		GameInstance gameInstance;

@@ -11,7 +11,7 @@
       <Value xsi:type="xsd:int">255</Value>
     </Variable>
     <Variable Type="float" Name="Body.DropshadowBlur" SetsValue="true">
-      <Value xsi:type="xsd:float">32</Value>
+      <Value xsi:type="xsd:float">6</Value>
     </Variable>
     <Variable Type="int" Name="Body.DropshadowGreen" SetsValue="true">
       <Value xsi:type="xsd:int">229</Value>

@@ -3,6 +3,24 @@
   <Name>OptionsScreen</Name>
   <State>
     <Name>Default</Name>
+    <Variable Type="string" Name="ApplyButton.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Apply</Value>
+    </Variable>
+    <Variable Type="float" Name="ApplyButton.X" SetsValue="true">
+      <Value xsi:type="xsd:float">200</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="ApplyButton.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="float" Name="ApplyButton.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">870</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="ApplyButton.YOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="ApplyButton.YUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
     <Variable Type="string" Name="BackButton.Parent" SetsValue="true" />
     <Variable Type="string" Name="BackButton.Text" SetsValue="true">
       <Value xsi:type="xsd:string">Back</Value>
@@ -17,31 +35,34 @@
       <Value xsi:type="xsd:int">0</Value>
     </Variable>
     <Variable Type="float" Name="BackButton.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">-20</Value>
+      <Value xsi:type="xsd:float">870</Value>
     </Variable>
     <Variable Type="VerticalAlignment" Name="BackButton.YOrigin" SetsValue="true">
-      <Value xsi:type="xsd:int">2</Value>
+      <Value xsi:type="xsd:int">0</Value>
     </Variable>
     <Variable Type="PositionUnitType" Name="BackButton.YUnits" SetsValue="true">
-      <Value xsi:type="xsd:int">5</Value>
+      <Value xsi:type="xsd:int">1</Value>
     </Variable>
-    <Variable Type="string" Name="CheckBoxInstance.Parent" SetsValue="true">
+    <Variable Type="string" Name="FontSizeLabel.Parent" SetsValue="true">
       <Value xsi:type="xsd:string">MenuItems</Value>
     </Variable>
-    <Variable Type="string" Name="CheckBoxInstance.Text" SetsValue="true">
-      <Value xsi:type="xsd:string">Windowed</Value>
+    <Variable Type="string" Name="FontSizeLabel.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Font Size</Value>
     </Variable>
-    <Variable Type="string" Name="CheckBoxInstance1.Parent" SetsValue="true">
+    <Variable Type="double" Name="FontSizeSlider.Maximum" SetsValue="true">
+      <Value xsi:type="xsd:double">128</Value>
+    </Variable>
+    <Variable Type="double" Name="FontSizeSlider.Minimum" SetsValue="true">
+      <Value xsi:type="xsd:double">8</Value>
+    </Variable>
+    <Variable Type="string" Name="FontSizeSlider.Parent" SetsValue="true">
       <Value xsi:type="xsd:string">MenuItems</Value>
     </Variable>
-    <Variable Type="string" Name="CheckBoxInstance1.Text" SetsValue="true">
-      <Value xsi:type="xsd:string">Detect resolution</Value>
+    <Variable Type="float" Name="FontSizeSlider.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">100</Value>
     </Variable>
-    <Variable Type="float" Name="CheckBoxInstance1.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">10</Value>
-    </Variable>
-    <Variable Type="string" Name="ComboBoxInstance.Parent" SetsValue="true">
-      <Value xsi:type="xsd:string">MenuItems</Value>
+    <Variable Type="DimensionUnitType" Name="FontSizeSlider.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
     </Variable>
     <Variable Type="string" Name="FullScreenCheckbox.Parent" SetsValue="true">
       <Value xsi:type="xsd:string">MenuItems</Value>
@@ -49,11 +70,41 @@
     <Variable Type="string" Name="FullScreenCheckbox.Text" SetsValue="true">
       <Value xsi:type="xsd:string">Fullscreen</Value>
     </Variable>
-    <Variable Type="float" Name="FullScreenCheckbox.X" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+    <Variable Type="string" Name="HeightBox.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">MenuItems</Value>
     </Variable>
-    <Variable Type="float" Name="FullScreenCheckbox.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+    <Variable Type="float" Name="HeightBox.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">50</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="HeightBox.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="string" Name="HeightLabel.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">MenuItems</Value>
+    </Variable>
+    <Variable Type="string" Name="HeightLabel.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Height</Value>
+    </Variable>
+    <Variable Type="string" Name="HudWidthLabel.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">MenuItems</Value>
+    </Variable>
+    <Variable Type="string" Name="HudWidthLabel.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">HUD Width</Value>
+    </Variable>
+    <Variable Type="double" Name="HudWidthSlider.Maximum" SetsValue="true">
+      <Value xsi:type="xsd:double">800</Value>
+    </Variable>
+    <Variable Type="double" Name="HudWidthSlider.Minimum" SetsValue="true">
+      <Value xsi:type="xsd:double">0</Value>
+    </Variable>
+    <Variable Type="string" Name="HudWidthSlider.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">MenuItems</Value>
+    </Variable>
+    <Variable Type="float" Name="HudWidthSlider.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">100</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="HudWidthSlider.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
     </Variable>
     <Variable Type="string" Name="MasterVolumeLabel.Parent" SetsValue="true">
       <Value xsi:type="xsd:string">MenuItems</Value>
@@ -61,14 +112,20 @@
     <Variable Type="string" Name="MasterVolumeLabel.Text" SetsValue="true">
       <Value xsi:type="xsd:string">Master Volume</Value>
     </Variable>
+    <Variable Type="double" Name="MasterVolumeSlider.Maximum" SetsValue="true">
+      <Value xsi:type="xsd:double">1</Value>
+    </Variable>
+    <Variable Type="double" Name="MasterVolumeSlider.Minimum" SetsValue="true">
+      <Value xsi:type="xsd:double">0</Value>
+    </Variable>
     <Variable Type="string" Name="MasterVolumeSlider.Parent" SetsValue="true">
       <Value xsi:type="xsd:string">MenuItems</Value>
     </Variable>
     <Variable Type="float" Name="MasterVolumeSlider.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+      <Value xsi:type="xsd:float">100</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="MasterVolumeSlider.WidthUnits" SetsValue="true">
-      <Value xsi:type="xsd:int">2</Value>
+      <Value xsi:type="xsd:int">1</Value>
     </Variable>
     <Variable Type="ChildrenLayout" Name="MenuItems.ChildrenLayout" SetsValue="true">
       <Value xsi:type="xsd:int">1</Value>
@@ -83,10 +140,10 @@
       <Value xsi:type="xsd:float">10</Value>
     </Variable>
     <Variable Type="float" Name="MenuItems.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">-16</Value>
+      <Value xsi:type="xsd:float">60</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="MenuItems.WidthUnits" SetsValue="true">
-      <Value xsi:type="xsd:int">2</Value>
+      <Value xsi:type="xsd:int">1</Value>
     </Variable>
     <Variable Type="float" Name="MenuItems.X" SetsValue="true">
       <Value xsi:type="xsd:float">0</Value>
@@ -106,6 +163,12 @@
     <Variable Type="PositionUnitType" Name="MenuItems.YUnits" SetsValue="true">
       <Value xsi:type="xsd:int">7</Value>
     </Variable>
+    <Variable Type="string" Name="MultisamplingCheckbox.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">MenuItems</Value>
+    </Variable>
+    <Variable Type="string" Name="MultisamplingCheckbox.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Multisampling</Value>
+    </Variable>
     <Variable Type="string" Name="MusicLabel.Parent" SetsValue="true">
       <Value xsi:type="xsd:string">MenuItems</Value>
     </Variable>
@@ -115,17 +178,26 @@
     <Variable Type="PositionUnitType" Name="MusicLabel.XUnits" SetsValue="true">
       <Value xsi:type="xsd:int">0</Value>
     </Variable>
-    <Variable Type="float" Name="MusicLabel.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">8</Value>
+    <Variable Type="double" Name="MusicSlider.Maximum" SetsValue="true">
+      <Value xsi:type="xsd:double">1</Value>
+    </Variable>
+    <Variable Type="double" Name="MusicSlider.Minimum" SetsValue="true">
+      <Value xsi:type="xsd:double">0</Value>
     </Variable>
     <Variable Type="string" Name="MusicSlider.Parent" SetsValue="true">
       <Value xsi:type="xsd:string">MenuItems</Value>
     </Variable>
     <Variable Type="float" Name="MusicSlider.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+      <Value xsi:type="xsd:float">100</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="MusicSlider.WidthUnits" SetsValue="true">
-      <Value xsi:type="xsd:int">2</Value>
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="string" Name="MuteCheckbox.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">MenuItems</Value>
+    </Variable>
+    <Variable Type="string" Name="MuteCheckbox.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Mute</Value>
     </Variable>
     <Variable Type="string" Name="SFXLabel.Parent" SetsValue="true">
       <Value xsi:type="xsd:string">MenuItems</Value>
@@ -133,36 +205,89 @@
     <Variable Type="string" Name="SFXLabel.Text" SetsValue="true">
       <Value xsi:type="xsd:string">SFX Volume</Value>
     </Variable>
-    <Variable Type="float" Name="SFXLabel.X" SetsValue="true">
-      <Value xsi:type="xsd:float">2</Value>
-    </Variable>
     <Variable Type="PositionUnitType" Name="SFXLabel.XUnits" SetsValue="true">
       <Value xsi:type="xsd:int">0</Value>
     </Variable>
-    <Variable Type="float" Name="SFXLabel.Y" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+    <Variable Type="double" Name="SFXSlider.Maximum" SetsValue="true">
+      <Value xsi:type="xsd:double">1</Value>
+    </Variable>
+    <Variable Type="double" Name="SFXSlider.Minimum" SetsValue="true">
+      <Value xsi:type="xsd:double">0</Value>
     </Variable>
     <Variable Type="string" Name="SFXSlider.Parent" SetsValue="true">
       <Value xsi:type="xsd:string">MenuItems</Value>
     </Variable>
     <Variable Type="float" Name="SFXSlider.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">0</Value>
+      <Value xsi:type="xsd:float">100</Value>
     </Variable>
     <Variable Type="DimensionUnitType" Name="SFXSlider.WidthUnits" SetsValue="true">
-      <Value xsi:type="xsd:int">2</Value>
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="string" Name="VSyncCheckbox.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">MenuItems</Value>
+    </Variable>
+    <Variable Type="string" Name="VSyncCheckbox.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">VSync</Value>
+    </Variable>
+    <Variable Type="string" Name="WidthBox.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">MenuItems</Value>
+    </Variable>
+    <Variable Type="float" Name="WidthBox.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">50</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="WidthBox.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="string" Name="WidthLabel.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">MenuItems</Value>
+    </Variable>
+    <Variable Type="string" Name="WidthLabel.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Width</Value>
+    </Variable>
+    <Variable Type="string" Name="ZoomLabel.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">MenuItems</Value>
+    </Variable>
+    <Variable Type="string" Name="ZoomLabel.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Zoom</Value>
+    </Variable>
+    <Variable Type="double" Name="ZoomSlider.Maximum" SetsValue="true">
+      <Value xsi:type="xsd:double">4</Value>
+    </Variable>
+    <Variable Type="double" Name="ZoomSlider.Minimum" SetsValue="true">
+      <Value xsi:type="xsd:double">1</Value>
+    </Variable>
+    <Variable Type="string" Name="ZoomSlider.Parent" SetsValue="true">
+      <Value xsi:type="xsd:string">MenuItems</Value>
+    </Variable>
+    <Variable Type="float" Name="ZoomSlider.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">100</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="ZoomSlider.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
     </Variable>
   </State>
-  <Instance Name="CheckBoxInstance1" BaseType="Neon/Controls/CheckBox" />
-  <Instance Name="ComboBoxInstance" BaseType="Neon/Controls/ComboBox" />
+  <Instance Name="MenuItems" BaseType="Container" />
+  <Instance Name="BackButton" BaseType="Neon/Controls/Button" />
+  <Instance Name="ApplyButton" BaseType="Neon/Controls/Button" />
   <Instance Name="FullScreenCheckbox" BaseType="Neon/Controls/CheckBox" />
-  <Instance Name="CheckBoxInstance" BaseType="Neon/Controls/CheckBox" />
+  <Instance Name="VSyncCheckbox" BaseType="Neon/Controls/CheckBox" />
+  <Instance Name="MultisamplingCheckbox" BaseType="Neon/Controls/CheckBox" />
+  <Instance Name="MuteCheckbox" BaseType="Neon/Controls/CheckBox" />
+  <Instance Name="WidthLabel" BaseType="Neon/Controls/Label" />
+  <Instance Name="WidthBox" BaseType="Neon/Controls/TextBox" />
+  <Instance Name="HeightLabel" BaseType="Neon/Controls/Label" />
+  <Instance Name="HeightBox" BaseType="Neon/Controls/TextBox" />
+  <Instance Name="FontSizeLabel" BaseType="Neon/Controls/Label" />
+  <Instance Name="FontSizeSlider" BaseType="Neon/Controls/Slider" />
+  <Instance Name="ZoomLabel" BaseType="Neon/Controls/Label" />
+  <Instance Name="ZoomSlider" BaseType="Neon/Controls/Slider" />
+  <Instance Name="HudWidthLabel" BaseType="Neon/Controls/Label" />
+  <Instance Name="HudWidthSlider" BaseType="Neon/Controls/Slider" />
   <Instance Name="MasterVolumeLabel" BaseType="Neon/Controls/Label" />
   <Instance Name="MasterVolumeSlider" BaseType="Neon/Controls/Slider" />
   <Instance Name="MusicLabel" BaseType="Neon/Controls/Label" />
   <Instance Name="MusicSlider" BaseType="Neon/Controls/Slider" />
   <Instance Name="SFXLabel" BaseType="Neon/Controls/Label" />
   <Instance Name="SFXSlider" BaseType="Neon/Controls/Slider" />
-  <Instance Name="MenuItems" BaseType="Container" />
-  <Instance Name="BackButton" BaseType="Neon/Controls/Button" />
   <Behaviors />
 </ScreenSave>
