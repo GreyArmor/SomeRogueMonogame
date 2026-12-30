@@ -9,6 +9,7 @@ using GumRuntime;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace NamelessRogue.Components.Neon.Controls;
+[global::Gum.DataTypes.GumElement("Neon/Controls/ScrollBarThumb")]
 partial class ScrollBarThumb : global::Gum.Forms.Controls.Button
 {
     #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
@@ -21,7 +22,7 @@ partial class ScrollBarThumb : global::Gum.Forms.Controls.Button
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("Neon/Controls/ScrollBarThumb") ?? throw new global::System.InvalidOperationException("Could not find an element named Neon/Controls/ScrollBarThumb - did you forget to load a Gum project?");
+            var element = ObjectFinder.Self.GetRequiredElementSave("Neon/Controls/ScrollBarThumb");
             element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new ScrollBarThumb(visual);
             return visual;

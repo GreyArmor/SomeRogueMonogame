@@ -27,6 +27,7 @@ namespace NamelessRogue.Engine.Systems.MainMenu
                 case MainMenuAction.Options:
                     break;
                 case MainMenuAction.LoadGame:
+                    game.ContextToSwitch = ContextFactory.GetLoadGameScreenContext(game);
                     break;
                 case MainMenuAction.Editors:
                     game.ContextToSwitch = ContextFactory.GetEditorsPickerContext(game);
@@ -42,7 +43,7 @@ namespace NamelessRogue.Engine.Systems.MainMenu
 
             if (game.Commander.DequeueCommand(out MainMenuNewGameCommand _)) { game.ContextToSwitch = ContextFactory.GetNewGamePickWorldContext(game); }
             if (game.Commander.DequeueCommand(out MainMenuWorldGenCommand _)) { game.ContextToSwitch = ContextFactory.GetWorldGenContext(game); }
-			if (game.Commander.DequeueCommand(out MainMenuLoadGameCommand _)) { /**/ }
+			if (game.Commander.DequeueCommand(out MainMenuLoadGameCommand _)) { game.ContextToSwitch = ContextFactory.GetLoadGameScreenContext(game); }
 			if (game.Commander.DequeueCommand(out MainMenuOptionCommand _)) { game.ContextToSwitch = ContextFactory.GetOptionsScreenContext(game); }
 			if (game.Commander.DequeueCommand(out MainMenuKeyBindingsCommand _)) { game.ContextToSwitch = ContextFactory.GetKeyBindingEditorContext(game); }
 			if (game.Commander.DequeueCommand(out MainMenuEditorsCommand _)) { game.ContextToSwitch = ContextFactory.GetEditorsPickerContext(game); }

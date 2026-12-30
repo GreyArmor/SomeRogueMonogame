@@ -21,4 +21,16 @@ namespace NamelessRogue.Engine.UI.GumScreens.Commands.MainMenu
 	internal class CharacterStatsScreenBackCommand : ICommand { }
 
 	internal class KeyBindingEditorBackCommand : ICommand { }
+
+	internal class LoadGameScreenBackCommand : ICommand { }
+	internal class LoadGameScreenLoadSaveCommand : ICommand
+	{
+		internal LoadGameScreenLoadSaveCommand(string savePath) { SavePath = savePath; }
+		internal string SavePath { get; }
+	}
+	internal class LoadGameScreenDeleteSaveCommand : ICommand
+	{
+		internal LoadGameScreenDeleteSaveCommand(string savePath) { SavePath = savePath; }
+		internal string SavePath { get; }
+	}
 }

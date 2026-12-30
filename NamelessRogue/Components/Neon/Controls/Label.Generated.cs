@@ -9,6 +9,7 @@ using GumRuntime;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace NamelessRogue.Components.Neon.Controls;
+[global::Gum.DataTypes.GumElement("Neon/Controls/Label")]
 partial class Label : global::Gum.Forms.Controls.Label
 {
     #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
@@ -21,7 +22,7 @@ partial class Label : global::Gum.Forms.Controls.Label
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
             var visual = new global::Gum.GueDeriving.TextRuntime();
-            var element = ObjectFinder.Self.GetElementSave("Neon/Controls/Label") ?? throw new global::System.InvalidOperationException("Could not find an element named Neon/Controls/Label - did you forget to load a Gum project?");
+            var element = ObjectFinder.Self.GetRequiredElementSave("Neon/Controls/Label");
             element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new Label(visual);
             return visual;

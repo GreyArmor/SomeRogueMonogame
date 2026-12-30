@@ -9,6 +9,7 @@ using GumRuntime;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace NamelessRogue.Components.Neon.Controls;
+[global::Gum.DataTypes.GumElement("Neon/Controls/ButtonIcon")]
 partial class ButtonIcon : global::Gum.Forms.Controls.Button
 {
     #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
@@ -21,7 +22,7 @@ partial class ButtonIcon : global::Gum.Forms.Controls.Button
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("Neon/Controls/ButtonIcon") ?? throw new global::System.InvalidOperationException("Could not find an element named Neon/Controls/ButtonIcon - did you forget to load a Gum project?");
+            var element = ObjectFinder.Self.GetRequiredElementSave("Neon/Controls/ButtonIcon");
             element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new ButtonIcon(visual);
             return visual;

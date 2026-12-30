@@ -130,7 +130,7 @@
   <Instance Name="WorldGenButton" BaseType="Neon/Controls/Button" />
   <Instance Name="OptionsButton" BaseType="Neon/Controls/Button" />
   <Instance Name="EditorsButton" BaseType="Neon/Controls/Button" />
-  <Instance Name="ExitButton" BaseType="Neon/Controls/Button" />
   <Instance Name="KeyBindingsButton" BaseType="Neon/Controls/Button" />
+  <Instance Name="ExitButton" BaseType="Neon/Controls/Button" />
   <Behaviors />
 </ScreenSave>

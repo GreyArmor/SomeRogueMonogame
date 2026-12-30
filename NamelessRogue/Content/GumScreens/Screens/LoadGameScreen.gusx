@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScreenSave xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Name>LoadGameScreen</Name>
+  <State>
+    <Name>Default</Name>
+    <Variable Type="float" Name="BackButton.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">50</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="BackButton.HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="string" Name="BackButton.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Back</Value>
+    </Variable>
+    <Variable Type="float" Name="BackButton.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">200</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="BackButton.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="float" Name="BackButton.X" SetsValue="true">
+      <Value xsi:type="xsd:float">220</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="BackButton.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="BackButton.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="BackButton.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">510</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="BackButton.YOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="BackButton.YUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="float" Name="DeleteButton.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">50</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="DeleteButton.HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="string" Name="DeleteButton.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Delete</Value>
+    </Variable>
+    <Variable Type="float" Name="DeleteButton.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">200</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="DeleteButton.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="float" Name="DeleteButton.X" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="DeleteButton.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="DeleteButton.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="DeleteButton.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">510</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="DeleteButton.YOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="DeleteButton.YUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="float" Name="LoadButton.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">50</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="LoadButton.HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="string" Name="LoadButton.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Load</Value>
+    </Variable>
+    <Variable Type="float" Name="LoadButton.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">200</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="LoadButton.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="float" Name="LoadButton.X" SetsValue="true">
+      <Value xsi:type="xsd:float">-220</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="LoadButton.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="LoadButton.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="LoadButton.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">510</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="LoadButton.YOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="LoadButton.YUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="float" Name="SaveList.Height" SetsValue="true">
+      <Value xsi:type="xsd:float">380</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="SaveList.HeightUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="float" Name="SaveList.Width" SetsValue="true">
+      <Value xsi:type="xsd:float">500</Value>
+    </Variable>
+    <Variable Type="DimensionUnitType" Name="SaveList.WidthUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="float" Name="SaveList.X" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="SaveList.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="SaveList.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="SaveList.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">90</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="SaveList.YOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="SaveList.YUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="string" Name="TitleLabel.Text" SetsValue="true">
+      <Value xsi:type="xsd:string">Load Game</Value>
+    </Variable>
+    <Variable Type="float" Name="TitleLabel.X" SetsValue="true">
+      <Value xsi:type="xsd:float">0</Value>
+    </Variable>
+    <Variable Type="HorizontalAlignment" Name="TitleLabel.XOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="TitleLabel.XUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">6</Value>
+    </Variable>
+    <Variable Type="float" Name="TitleLabel.Y" SetsValue="true">
+      <Value xsi:type="xsd:float">30</Value>
+    </Variable>
+    <Variable Type="VerticalAlignment" Name="TitleLabel.YOrigin" SetsValue="true">
+      <Value xsi:type="xsd:int">0</Value>
+    </Variable>
+    <Variable Type="PositionUnitType" Name="TitleLabel.YUnits" SetsValue="true">
+      <Value xsi:type="xsd:int">1</Value>
+    </Variable>
+  </State>
+  <Instance Name="TitleLabel" BaseType="Neon/Controls/Label" />
+  <Instance Name="SaveList" BaseType="Neon/Controls/ListBox" />
+  <Instance Name="LoadButton" BaseType="Neon/Controls/Button" />
+  <Instance Name="DeleteButton" BaseType="Neon/Controls/Button" />
+  <Instance Name="BackButton" BaseType="Neon/Controls/Button" />
+  <Behaviors />
+</ScreenSave>

@@ -10,6 +10,7 @@ using NamelessRogue.Components.Neon.Controls;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace NamelessRogue.Components.Neon.Controls;
+[global::Gum.DataTypes.GumElement("Neon/Controls/ListBox", FormsType = typeof(global::Gum.Forms.Controls.ListBox))]
 partial class ListBox : global::Gum.Forms.Controls.ListBox
 {
     #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
@@ -22,7 +23,7 @@ partial class ListBox : global::Gum.Forms.Controls.ListBox
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("Neon/Controls/ListBox") ?? throw new global::System.InvalidOperationException("Could not find an element named Neon/Controls/ListBox - did you forget to load a Gum project?");
+            var element = ObjectFinder.Self.GetRequiredElementSave("Neon/Controls/ListBox");
             element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new ListBox(visual);
             return visual;

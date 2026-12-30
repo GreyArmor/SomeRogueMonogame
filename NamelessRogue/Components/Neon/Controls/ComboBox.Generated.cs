@@ -10,6 +10,7 @@ using NamelessRogue.Components.Neon.Controls;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace NamelessRogue.Components.Neon.Controls;
+[global::Gum.DataTypes.GumElement("Neon/Controls/ComboBox", FormsType = typeof(global::Gum.Forms.Controls.ComboBox))]
 partial class ComboBox : global::Gum.Forms.Controls.ComboBox
 {
     #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
@@ -22,7 +23,7 @@ partial class ComboBox : global::Gum.Forms.Controls.ComboBox
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("Neon/Controls/ComboBox") ?? throw new global::System.InvalidOperationException("Could not find an element named Neon/Controls/ComboBox - did you forget to load a Gum project?");
+            var element = ObjectFinder.Self.GetRequiredElementSave("Neon/Controls/ComboBox");
             element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new ComboBox(visual);
             return visual;

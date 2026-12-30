@@ -332,6 +332,21 @@ namespace NamelessRogue.Engine.Serialization
         }
 
         /// <summary>
+        /// Lists full game saves (*.nrws) at the top level of the given folder,
+        /// newest first. Chunk files in subfolders and corrupt files are ignored.
+        /// </summary>
+        public static List<string> ListGameSaves(string directory)
+        {
+            if (!Directory.Exists(directory))
+                return new List<string>();
+
+            return Directory.GetFiles(directory, "*" + SaveExtension, SearchOption.TopDirectoryOnly)
+                .Where(f => SaveLoadFormat.IsValidSaveFile(f))
+                .OrderByDescending(f => File.GetLastWriteTime(f))
+                .ToList();
+        }
+
+        /// <summary>
         /// Deletes a save file by path.
         /// </summary>
         public static void DeleteSave(string path)

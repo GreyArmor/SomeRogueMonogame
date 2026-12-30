@@ -599,6 +599,77 @@ namespace NamelessRogue.shell
 			ContextToSwitch = ContextFactory.GetMainMenuContext(this);
 		}
 
+		/// <summary>
+		/// Loads a saved game from a .nrws file: wipes the current registry, restores
+		/// entities from the save, rebinds runtime-only shell state, rebuilds the
+		/// reality bubble, and switches to the in-game context. Mirrors
+		/// <see cref="UnloadGameInstance"/> on the load side.
+		/// </summary>
+		public void LoadGameInstance(string savePath)
+		{
+			EntityInfrastructureManager.ClearGame();
+
+			ContextFactory.ReleaseAllContexts(this);
+			ContextFactory.InitAllContexts(this);
+
+			var loadedGame = SaveManager.LoadGame(savePath);
+			if (loadedGame != null)
+			{
+				CurrentGame = loadedGame;
+			}
+
+			// Deserialization re-registers entities in EntityInfrastructureManager,
+			// but the shell still holds pre-load references; rebind them now.
+			RestoreEntityReferences();
+
+			// Terrain templates were cleared together with the old registry; recreate them
+			// against the fresh one so world generation can clone new instances. The
+			// pathfinder and macro navigator still reference the previous session's world
+			// graph — rebind both to the loaded world. Saves without a usable world
+			// (null entity, or missing map/chunks) skip the binding instead of crashing.
+			TerrainFurnitureFactory.Rebuild(this);
+			var chunks = GetEntityByComponentClass<WorldTemplate>()?.GetComponentOfType<WorldTemplate>()?.WorldMap?.Chunks;
+			if (chunks != null)
+			{
+				PathfindingController = new PathfindingController(this, WorldProvider);
+			}
+
+			// Screens may still hold item entities from the old session.
+			UIContainer.Instance?.TradeScreen?.ReleaseTables();
+			UIContainer.Instance?.PickOptionDialogScreen?.Options?.Clear();
+
+			ContextToSwitch = ContextFactory.GetIngameContext(this);
+
+			ChunkManagementSystem chunkManagementSystem = new ChunkManagementSystem();
+			//initialize reality bubble
+			chunkManagementSystem.Update(new GameTime(), this);
+
+			if (chunks != null)
+			{
+				// Rebind the macro graph only after the bubble is populated, so flow
+				// field ids are computed against real chunks; then rebuild each
+				// pedestrian path chain from its persisted node anchor.
+				MacroNavigator?.AnalyzeAndConnectLocations(this);
+				PedestrianAiProcessor.RebuildPedestrianPaths(this);
+
+				var realChunks = WorldProvider.GetRealityBubbleChunks();
+				foreach (var realityBubbleChunk in realChunks)
+				{
+					for (int z = 0; z < Constants.ChunkHeight; z++)
+					{
+						var column = realityBubbleChunk.Value.ChunkTiles?[0]?[0];
+						var tile = column != null && z < column.Length ? column[z] : null;
+						if (tile != null)
+						{
+							Commander.EnqueueCommand(new UpdateVisualChunkCommand(new Engine.Utility.Vector3Int(realityBubbleChunk.Key.X, realityBubbleChunk.Key.Y, z)));
+						}
+					}
+				}
+			}
+
+			skipNextFrame = true;
+		}
+
 		public RenderTarget2D RenderTarget { get; set; }
 
 		public SpriteBatch Batch
@@ -666,71 +737,7 @@ namespace NamelessRogue.shell
 			if (loadScheduled)
 			{
 				loadScheduled = false;
-
-				EntityInfrastructureManager.ClearGame();
-
-				ContextFactory.ReleaseAllContexts(this);
-				ContextFactory.InitAllContexts(this);
-
-				var loadedGame = SaveManager.LoadGame(SaveManager.CurrentDefaultSavePath + "\\test");
-				if (loadedGame != null)
-				{
-					CurrentGame = loadedGame;
-				}
-
-				// Deserialization re-registers entities in EntityInfrastructureManager,
-				// but the shell still holds pre-load references; rebind them now.
-				RestoreEntityReferences();
-
-				// Terrain templates were cleared together with the old registry; recreate them
-				// against the fresh one so world generation can clone new instances. The
-				// pathfinder and macro navigator still reference the previous session's world
-				// graph — rebind both to the loaded world. Saves without a usable world
-				// (null entity, or missing map/chunks) skip the binding instead of crashing.
-				TerrainFurnitureFactory.Rebuild(this);
-				var chunks = GetEntityByComponentClass<WorldTemplate>().GetComponentOfType<WorldTemplate>().WorldMap.Chunks;
-				if (chunks != null)
-				{
-					PathfindingController = new PathfindingController(this, WorldProvider);
-				}
-
-				// Screens may still hold item entities from the old session.
-				UIContainer.Instance?.TradeScreen?.ReleaseTables();
-				UIContainer.Instance?.PickOptionDialogScreen?.Options?.Clear();
-
-				ContextToSwitch = ContextFactory.GetIngameContext(this);
-
-                ChunkManagementSystem chunkManagementSystem = new ChunkManagementSystem();
-                //initialize reality bubble
-                chunkManagementSystem.Update(new GameTime(), this);
-
-				if (chunks != null)
-				{
-					// Rebind the macro graph only after the bubble is populated, so flow
-					// field ids are computed against real chunks; then rebuild each
-					// pedestrian path chain from its persisted node anchor.
-					MacroNavigator?.AnalyzeAndConnectLocations(this);
-					PedestrianAiProcessor.RebuildPedestrianPaths(this);
-				}
-
-                if (chunks != null)
-                {
-                    var realChunks = WorldProvider.GetRealityBubbleChunks();
-                    foreach (var realityBubbleChunk in realChunks)
-                    {
-                        for (int z = 0; z < Constants.ChunkHeight; z++)
-                        {
-                            var column = realityBubbleChunk.Value.ChunkTiles?[0]?[0];
-                            var tile = column != null && z < column.Length ? column[z] : null;
-                            if (tile != null)
-                            {
-                                Commander.EnqueueCommand(new UpdateVisualChunkCommand(new Engine.Utility.Vector3Int(realityBubbleChunk.Key.X, realityBubbleChunk.Key.Y, z)));
-                            }
-                        }
-                    }
-                }
-
-                skipNextFrame = true;
+				LoadGameInstance(SaveManager.CurrentDefaultSavePath + "\\test");
 			}
 
 			if (unloadScheduled)

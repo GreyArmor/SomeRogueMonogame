@@ -10,6 +10,7 @@ using NamelessRogue.Components.Neon.Controls;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace NamelessRogue.Screens;
+[global::Gum.DataTypes.GumElement("MainScreen")]
 partial class MainScreen : global::Gum.Forms.Controls.FrameworkElement
 {
     #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
@@ -22,7 +23,7 @@ partial class MainScreen : global::Gum.Forms.Controls.FrameworkElement
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("MainScreen") ?? throw new global::System.InvalidOperationException("Could not find an element named MainScreen - did you forget to load a Gum project?");
+            var element = ObjectFinder.Self.GetRequiredElementSave("MainScreen");
             element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new MainScreen(visual);
             visual.Width = 0;
@@ -45,8 +46,8 @@ partial class MainScreen : global::Gum.Forms.Controls.FrameworkElement
     public Button WorldGenButton { get; protected set; }
     public Button OptionsButton { get; protected set; }
     public Button EditorsButton { get; protected set; }
-    public Button ExitButton { get; protected set; }
     public Button KeyBindingsButton { get; protected set; }
+    public Button ExitButton { get; protected set; }
 
     public MainScreen(InteractiveGue visual) : base(visual)
     {
@@ -66,8 +67,8 @@ partial class MainScreen : global::Gum.Forms.Controls.FrameworkElement
         WorldGenButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Button>(this.Visual,"WorldGenButton");
         OptionsButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Button>(this.Visual,"OptionsButton");
         EditorsButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Button>(this.Visual,"EditorsButton");
-        ExitButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Button>(this.Visual,"ExitButton");
         KeyBindingsButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Button>(this.Visual,"KeyBindingsButton");
+        ExitButton = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Button>(this.Visual,"ExitButton");
         CustomInitialize();
     }
     //Not assigning variables because Object Instantiation Type is set to By Name rather than Fully In Code
