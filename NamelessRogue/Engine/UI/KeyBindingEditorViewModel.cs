@@ -23,13 +23,12 @@ namespace NamelessRogue.Engine.UI
     {
         readonly NamelessGame game;
         readonly StackPanel root;
-        readonly ScrollViewer bindingsContainer;
+        readonly TabControl tabs;
+        readonly List<ScrollViewer> pages = new();
         readonly List<StackPanel> bindingRows = new();
-        readonly List<Button> setButtons = new();
         readonly Label statusLabel;
 
         string[] setNames;
-        int setIndex;
         string listeningSet;
         IntentEnum listeningIntention;
 
@@ -56,37 +55,29 @@ namespace NamelessRogue.Engine.UI
             var title = new Label { Text = "Key Bindings" };
             root.AddChild(title);
 
-            // Tab strip: one button per mapping set; StackPanel spacing keeps them
-            // on a single row. The active set is marked with a "> " text prefix —
-            // Gum's Selected visual state is unreliable (Focused/Highlighted states
-            // override it on click/hover).
-            var nav = new StackPanel
+            // One tab per mapping set; each page holds that set's bindings in a
+            // ScrollViewer. The TabControl raises SelectionChanged on tab clicks.
+            tabs = new TabControl
             {
-                Orientation = Orientation.Horizontal,
-                Spacing = 5,
+                // Wide enough that every set's tab header fits in the strip;
+                // the strip does not wrap or scroll, so too-narrow clips tabs.
+                Width = 720,
+                Height = 600,
             };
             for (int i = 0; i < setNames.Length; i++)
             {
-                var index = i;
-                var button = new Button { Text = setNames[i] };
-                button.Click += (_, _) => OnSetSelected(index);
-                nav.AddChild(button);
-                setButtons.Add(button);
+                var page = new ScrollViewer
+                {
+                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                };
+                page.InnerPanel.StackSpacing = 4;
+                page.Dock(Gum.Wireframe.Dock.Fill);
+                tabs.AddTab(setNames[i], page);
+                pages.Add(page);
             }
-            root.AddChild(nav);
-            UpdateSetLabels();
-
-            // The bindings list can grow taller than the screen, so cap its height
-            // and let the ScrollViewer handle overflow. Absolute sizes avoid
-            // parent/child sizing cycles now that the root panel fits its children.
-            bindingsContainer = new ScrollViewer
-            {
-                Width = 420,
-                Height = 600,
-                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            };
-            bindingsContainer.InnerPanel.StackSpacing = 4;
-            root.AddChild(bindingsContainer);
+            tabs.SelectedIndex = 0;
+            tabs.SelectionChanged += (_, _) => OnTabSelected();
+            root.AddChild(tabs);
 
             statusLabel = new Label { Text = "Click a key to rebind; press Esc to cancel." };
             root.AddChild(statusLabel);
@@ -96,32 +87,18 @@ namespace NamelessRogue.Engine.UI
             reset.Click += (_, _) => ResetToDefaults();
             var back = new Button { Text = "Back" };
             back.Click += (_, _) => game.Commander.EnqueueCommand(new KeyBindingEditorBackCommand());
-            footer.AddChild(reset);
             footer.AddChild(back);
+            footer.AddChild(reset);
             root.AddChild(footer);
 
             Rebuild();
         }
 
-        void OnSetSelected(int index)
+        void OnTabSelected()
         {
-            if (index == setIndex)
-            {
-                return;
-            }
-            setIndex = index;
-            UpdateSetLabels();
             listeningSet = null;
             statusLabel.Text = "Click a key to rebind; press Esc to cancel.";
             Rebuild();
-        }
-
-        void UpdateSetLabels()
-        {
-            for (int i = 0; i < setButtons.Count; i++)
-            {
-                setButtons[i].Text = i == setIndex ? "> " + setNames[i] : setNames[i];
-            }
         }
 
         void ResetToDefaults()
@@ -186,18 +163,19 @@ namespace NamelessRogue.Engine.UI
 
         void Rebuild()
         {
-            foreach (var row in bindingRows)
-            {
-                bindingsContainer.RemoveChild(row);
-            }
-            bindingRows.Clear();
-
             if (setNames.Length == 0)
             {
                 return;
             }
 
-            var setName = setNames[setIndex];
+            var page = pages[tabs.SelectedIndex];
+            foreach (var row in bindingRows)
+            {
+                page.RemoveChild(row);
+            }
+            bindingRows.Clear();
+
+            var setName = setNames[tabs.SelectedIndex];
 
             foreach (var binding in InputMappingsLibrary.GetSet(setName))
             {
@@ -216,7 +194,7 @@ namespace NamelessRogue.Engine.UI
                 row.AddChild(name);
                 row.AddChild(keyButton);
                 bindingRows.Add(row);
-                bindingsContainer.AddChild(row);
+                page.AddChild(row);
             }
         }
     }
