@@ -10,6 +10,7 @@ using NamelessRogue.Components.Neon.Controls;
 using RenderingLibrary.Graphics;
 using System.Linq;
 namespace NamelessRogue.Screens;
+[global::Gum.DataTypes.GumElement("OptionsScreen")]
 partial class OptionsScreen : global::Gum.Forms.Controls.FrameworkElement
 {
     #if UNITY_5_3_OR_NEWER && !GUM_NO_UNITY_ENGINE
@@ -22,7 +23,7 @@ partial class OptionsScreen : global::Gum.Forms.Controls.FrameworkElement
         var template = new global::Gum.Forms.VisualTemplate((vm, createForms) =>
         {
             var visual = new global::Gum.GueDeriving.ContainerRuntime();
-            var element = ObjectFinder.Self.GetElementSave("OptionsScreen") ?? throw new global::System.InvalidOperationException("Could not find an element named OptionsScreen - did you forget to load a Gum project?");
+            var element = ObjectFinder.Self.GetRequiredElementSave("OptionsScreen");
             element.SetGraphicalUiElement(visual, global::RenderingLibrary.SystemManagers.Default);
             if(createForms) visual.FormsControlAsObject = new OptionsScreen(visual);
             visual.Width = 0;
@@ -50,12 +51,6 @@ partial class OptionsScreen : global::Gum.Forms.Controls.FrameworkElement
     public TextBox WidthBox { get; protected set; }
     public Label HeightLabel { get; protected set; }
     public TextBox HeightBox { get; protected set; }
-    public Label FontSizeLabel { get; protected set; }
-    public Slider FontSizeSlider { get; protected set; }
-    public Label ZoomLabel { get; protected set; }
-    public Slider ZoomSlider { get; protected set; }
-    public Label HudWidthLabel { get; protected set; }
-    public Slider HudWidthSlider { get; protected set; }
     public Label MasterVolumeLabel { get; protected set; }
     public Slider MasterVolumeSlider { get; protected set; }
     public Label MusicLabel { get; protected set; }
@@ -86,12 +81,6 @@ partial class OptionsScreen : global::Gum.Forms.Controls.FrameworkElement
         WidthBox = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<TextBox>(this.Visual,"WidthBox");
         HeightLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"HeightLabel");
         HeightBox = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<TextBox>(this.Visual,"HeightBox");
-        FontSizeLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"FontSizeLabel");
-        FontSizeSlider = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Slider>(this.Visual,"FontSizeSlider");
-        ZoomLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"ZoomLabel");
-        ZoomSlider = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Slider>(this.Visual,"ZoomSlider");
-        HudWidthLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"HudWidthLabel");
-        HudWidthSlider = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Slider>(this.Visual,"HudWidthSlider");
         MasterVolumeLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"MasterVolumeLabel");
         MasterVolumeSlider = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Slider>(this.Visual,"MasterVolumeSlider");
         MusicLabel = global::Gum.Forms.GraphicalUiElementFormsExtensions.FindFormsControl<Label>(this.Visual,"MusicLabel");

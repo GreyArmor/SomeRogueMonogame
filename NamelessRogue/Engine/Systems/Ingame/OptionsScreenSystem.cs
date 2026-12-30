@@ -38,9 +38,6 @@ namespace NamelessRogue.Engine.Systems.Ingame
 			settings.IsMuted = screen.MuteCheckbox.IsChecked == true;
 			if (int.TryParse(screen.WidthBox.Text, out var width)) settings.PreferredWidth = width;
 			if (int.TryParse(screen.HeightBox.Text, out var height)) settings.PreferredHeight = height;
-			settings.FontSize = (int)screen.FontSizeSlider.Value;
-			settings.Zoom = (int)screen.ZoomSlider.Value;
-			settings.HudWidth = (float)screen.HudWidthSlider.Value;
 			settings.MasterVolume = (float)screen.MasterVolumeSlider.Value;
 			settings.MusicVolume = (float)screen.MusicSlider.Value;
 			settings.SfxVolume = (float)screen.SFXSlider.Value;

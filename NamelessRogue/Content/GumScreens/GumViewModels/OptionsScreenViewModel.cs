@@ -16,9 +16,6 @@ namespace NamelessRogue.Content.GumScreens.GumViewModels
 			optionsScreen.MuteCheckbox.IsChecked = settings.IsMuted;
 			optionsScreen.WidthBox.Text = settings.PreferredWidth.ToString();
 			optionsScreen.HeightBox.Text = settings.PreferredHeight.ToString();
-			optionsScreen.FontSizeSlider.Value = settings.FontSize;
-			optionsScreen.ZoomSlider.Value = settings.Zoom;
-			optionsScreen.HudWidthSlider.Value = settings.HudWidth;
 			optionsScreen.MasterVolumeSlider.Value = settings.MasterVolume;
 			optionsScreen.MusicSlider.Value = settings.MusicVolume;
 			optionsScreen.SFXSlider.Value = settings.SfxVolume;

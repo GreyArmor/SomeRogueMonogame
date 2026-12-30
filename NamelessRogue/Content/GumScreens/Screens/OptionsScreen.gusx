@@ -43,27 +43,6 @@
     <Variable Type="PositionUnitType" Name="BackButton.YUnits" SetsValue="true">
       <Value xsi:type="xsd:int">1</Value>
     </Variable>
-    <Variable Type="string" Name="FontSizeLabel.Parent" SetsValue="true">
-      <Value xsi:type="xsd:string">MenuItems</Value>
-    </Variable>
-    <Variable Type="string" Name="FontSizeLabel.Text" SetsValue="true">
-      <Value xsi:type="xsd:string">Font Size</Value>
-    </Variable>
-    <Variable Type="double" Name="FontSizeSlider.Maximum" SetsValue="true">
-      <Value xsi:type="xsd:double">128</Value>
-    </Variable>
-    <Variable Type="double" Name="FontSizeSlider.Minimum" SetsValue="true">
-      <Value xsi:type="xsd:double">8</Value>
-    </Variable>
-    <Variable Type="string" Name="FontSizeSlider.Parent" SetsValue="true">
-      <Value xsi:type="xsd:string">MenuItems</Value>
-    </Variable>
-    <Variable Type="float" Name="FontSizeSlider.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">100</Value>
-    </Variable>
-    <Variable Type="DimensionUnitType" Name="FontSizeSlider.WidthUnits" SetsValue="true">
-      <Value xsi:type="xsd:int">1</Value>
-    </Variable>
     <Variable Type="string" Name="FullScreenCheckbox.Parent" SetsValue="true">
       <Value xsi:type="xsd:string">MenuItems</Value>
     </Variable>
@@ -84,27 +63,6 @@
     </Variable>
     <Variable Type="string" Name="HeightLabel.Text" SetsValue="true">
       <Value xsi:type="xsd:string">Height</Value>
-    </Variable>
-    <Variable Type="string" Name="HudWidthLabel.Parent" SetsValue="true">
-      <Value xsi:type="xsd:string">MenuItems</Value>
-    </Variable>
-    <Variable Type="string" Name="HudWidthLabel.Text" SetsValue="true">
-      <Value xsi:type="xsd:string">HUD Width</Value>
-    </Variable>
-    <Variable Type="double" Name="HudWidthSlider.Maximum" SetsValue="true">
-      <Value xsi:type="xsd:double">800</Value>
-    </Variable>
-    <Variable Type="double" Name="HudWidthSlider.Minimum" SetsValue="true">
-      <Value xsi:type="xsd:double">0</Value>
-    </Variable>
-    <Variable Type="string" Name="HudWidthSlider.Parent" SetsValue="true">
-      <Value xsi:type="xsd:string">MenuItems</Value>
-    </Variable>
-    <Variable Type="float" Name="HudWidthSlider.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">100</Value>
-    </Variable>
-    <Variable Type="DimensionUnitType" Name="HudWidthSlider.WidthUnits" SetsValue="true">
-      <Value xsi:type="xsd:int">1</Value>
     </Variable>
     <Variable Type="string" Name="MasterVolumeLabel.Parent" SetsValue="true">
       <Value xsi:type="xsd:string">MenuItems</Value>
@@ -244,27 +202,6 @@
     <Variable Type="string" Name="WidthLabel.Text" SetsValue="true">
       <Value xsi:type="xsd:string">Width</Value>
     </Variable>
-    <Variable Type="string" Name="ZoomLabel.Parent" SetsValue="true">
-      <Value xsi:type="xsd:string">MenuItems</Value>
-    </Variable>
-    <Variable Type="string" Name="ZoomLabel.Text" SetsValue="true">
-      <Value xsi:type="xsd:string">Zoom</Value>
-    </Variable>
-    <Variable Type="double" Name="ZoomSlider.Maximum" SetsValue="true">
-      <Value xsi:type="xsd:double">4</Value>
-    </Variable>
-    <Variable Type="double" Name="ZoomSlider.Minimum" SetsValue="true">
-      <Value xsi:type="xsd:double">1</Value>
-    </Variable>
-    <Variable Type="string" Name="ZoomSlider.Parent" SetsValue="true">
-      <Value xsi:type="xsd:string">MenuItems</Value>
-    </Variable>
-    <Variable Type="float" Name="ZoomSlider.Width" SetsValue="true">
-      <Value xsi:type="xsd:float">100</Value>
-    </Variable>
-    <Variable Type="DimensionUnitType" Name="ZoomSlider.WidthUnits" SetsValue="true">
-      <Value xsi:type="xsd:int">1</Value>
-    </Variable>
   </State>
   <Instance Name="MenuItems" BaseType="Container" />
   <Instance Name="BackButton" BaseType="Neon/Controls/Button" />
@@ -277,12 +214,6 @@
   <Instance Name="WidthBox" BaseType="Neon/Controls/TextBox" />
   <Instance Name="HeightLabel" BaseType="Neon/Controls/Label" />
   <Instance Name="HeightBox" BaseType="Neon/Controls/TextBox" />
-  <Instance Name="FontSizeLabel" BaseType="Neon/Controls/Label" />
-  <Instance Name="FontSizeSlider" BaseType="Neon/Controls/Slider" />
-  <Instance Name="ZoomLabel" BaseType="Neon/Controls/Label" />
-  <Instance Name="ZoomSlider" BaseType="Neon/Controls/Slider" />
-  <Instance Name="HudWidthLabel" BaseType="Neon/Controls/Label" />
-  <Instance Name="HudWidthSlider" BaseType="Neon/Controls/Slider" />
   <Instance Name="MasterVolumeLabel" BaseType="Neon/Controls/Label" />
   <Instance Name="MasterVolumeSlider" BaseType="Neon/Controls/Slider" />
   <Instance Name="MusicLabel" BaseType="Neon/Controls/Label" />
