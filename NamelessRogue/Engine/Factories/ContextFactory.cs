@@ -42,7 +42,7 @@ namespace NamelessRogue.Engine.Factories
             }
             else
             {
-                //i put these sustems in a list to use with other contexts that overlay over ingame context; example: dialog system
+                //i put these systems in a list to use with other contexts that overlay over ingame context; example: dialog system
 
                 var ingameIntentSystem = new IngameIntentSystem();
 
@@ -88,7 +88,6 @@ namespace NamelessRogue.Engine.Factories
                 ingameRenderSystems.Add(new DayNightPostProcess(game, game.DayNight));
 
                 IngameContext = new GameContext(ingameLogicSystems.ToList(), ingameRenderSystems, UIContainer.Instance.HudScreen, "InGame");
-                ingameLogicSystems.Remove(ingameIntentSystem);
                 return IngameContext;
             }
         }
@@ -120,6 +119,54 @@ namespace NamelessRogue.Engine.Factories
                 IngameContextMenu = new GameContext(systems.ToList(), new List<ISystem>() { renderingSystem, uiSystem, new HudElementsRenderingSystem(game.Settings) }, UIContainer.Instance.HudScreen, "InGame");
 
                 return IngameContextMenu;
+            }
+        }
+
+        private static GameContext weaponTargetingContext;
+        public static GameContext GetWeaponTargetingContext(NamelessGame game)
+        {
+
+            if (weaponTargetingContext != null)
+            {
+                return weaponTargetingContext;
+            }
+            else
+            {
+                // Targeting exists on top of Ingame: reuse the shared ingame logic systems so
+                // the shot resolves exactly as it would in-game (FireWeaponCommand ->
+                // AttackCommand -> DealDamageCommand -> DeathCommand), swapping IngameIntentSystem
+                // for the weapon-targeting intent system in place.
+                var systems = new List<ISystem>(ingameLogicSystems);
+                systems[systems.FindIndex(s => s is IngameIntentSystem)] = new WeaponTargetingIntentSystem();
+
+                // Same shared render-system instances as Ingame, so world state and sprites
+                // keep rendering behind the targeting overlay.
+                weaponTargetingContext = new GameContext(systems, ingameRenderSystems, UIContainer.Instance.HudScreen, "InGame");
+                return weaponTargetingContext;
+            }
+        }
+
+        private static GameContext abilityTargetingContext;
+        public static GameContext GetAbilityTargetingContext(NamelessGame game)
+        {
+
+            if (abilityTargetingContext != null)
+            {
+                return abilityTargetingContext;
+            }
+            else
+            {
+                // Targeting exists on top of Ingame: reuse the shared ingame logic systems so
+                // ability resolution (ActivateTargetedAbilityCommand) runs exactly as it would
+                // in-game, swapping IngameIntentSystem for the ability-targeting intent system
+                // in place.
+                var systems = new List<ISystem>(ingameLogicSystems);
+                systems[systems.FindIndex(s => s is IngameIntentSystem)] = new AbilityTargetingIntentSystem();
+
+                // Same shared render-system instances as Ingame, so the world keeps rendering
+                // behind the targeting overlay.
+                abilityTargetingContext = new GameContext(systems, ingameRenderSystems, UIContainer.Instance.HudScreen, "InGame");
+                return abilityTargetingContext;
             }
         }
 
@@ -409,6 +456,8 @@ namespace NamelessRogue.Engine.Factories
         {
             IngameContext = null;
             IngameContextMenu = null;
+            weaponTargetingContext = null;
+            abilityTargetingContext = null;
             inventoryContext = null;
             abilityScreenContext = null;
             mainMenuContext = null;

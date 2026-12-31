@@ -1,19 +1,104 @@
-﻿using System.Collections.Generic;
-
-using NamelessRogue.Engine.Abstraction;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.Xna.Framework;
 using NamelessRogue.Engine.Components.Interaction;
 using NamelessRogue.Engine.Components.Physical;
 using NamelessRogue.Engine.Components.Rendering;
+using NamelessRogue.Engine.Factories;
 using NamelessRogue.Engine.Infrastructure;
 using NamelessRogue.Engine.Input;
 using NamelessRogue.shell;
 
 namespace NamelessRogue.Engine.Systems.Ingame
 {
-    public class AbilityTargetingSubProcessor : IngameIntentSystemSubProcessor
+    public class AbilityTargetingIntentSystem : BaseSystem
     {
         public int AbilityIndex { get; set; } = 0;
-        public void Process(NamelessGame namelessGame, IngameIntentSystem system, Intent intent)
+
+        public AbilityTargetingIntentSystem()
+        {
+            Signature = new HashSet<Type>();
+            Signature.Add(typeof(InputComponent));
+        }
+
+        public override HashSet<Type> Signature { get; }
+
+        public List<IntentEnum> SingleKeyPressIntents { get; set; } = new List<IntentEnum>();
+
+        // The digit press that opened the targeting context must not also activate
+        // the ability: swallow that initiating QuickBarPress and wait for the key to
+        // be released before the next one counts.
+        private bool swallowInitiatingPress = false;
+        private bool sawInitiatingPress = false;
+        private int framesSinceEnteringTargeting = 0;
+        private TargetingState previousTargetingState = TargetingState.NotTargeting;
+
+        public override void Update(GameTime gameTime, NamelessGame namelessGame)
+        {
+            if (!namelessGame.IsActive) { return; }
+
+            while (namelessGame.Commander.DequeueCommand(out AbilityTargetingCommand command))
+            {
+                AbilityIndex = command.AbilityIndex;
+            }
+
+            if (TargetingSystem.State != previousTargetingState)
+            {
+                previousTargetingState = TargetingSystem.State;
+                if (previousTargetingState == TargetingState.Targeting)
+                {
+                    swallowInitiatingPress = true;
+                    sawInitiatingPress = false;
+                    framesSinceEnteringTargeting = 0;
+                }
+            }
+            framesSinceEnteringTargeting++;
+
+            InputComponent inputComponent = namelessGame.InputEntity.GetComponentOfType<InputComponent>();
+            if (inputComponent != null && !inputComponent.IsDelayed)
+            {
+                foreach (Intent intent in inputComponent.Intents)
+                {
+                    if (SingleKeyPressIntents.Contains(intent.Intention))
+                    {
+                        continue;
+                    }
+
+                    if (swallowInitiatingPress && intent.Intention == IntentEnum.QuickBarPress)
+                    {
+                        sawInitiatingPress = true;
+                        continue;
+                    }
+
+                    Process(namelessGame, intent);
+                }
+
+                // Unblock once the initiating press is released (key gone), or if it
+                // never reached this context at all (very quick tap).
+                if (swallowInitiatingPress &&
+                    ((sawInitiatingPress && !inputComponent.Intents.Any(x => x.Intention == IntentEnum.QuickBarPress)) ||
+                     (!sawInitiatingPress && framesSinceEnteringTargeting > 2)))
+                {
+                    swallowInitiatingPress = false;
+                }
+
+                inputComponent.Intents.Clear();
+            }
+
+            if (inputComponent != null)
+            {
+                foreach (var intent in SingleKeyPressIntents.ToList())
+                {
+                    if (!inputComponent.Intents.Any(x => x.Intention == intent))
+                    {
+                        SingleKeyPressIntents.Remove(intent);
+                    }
+                }
+            }
+        }
+
+        private void Process(NamelessGame namelessGame, Intent intent)
         {
             var playerEntity = namelessGame.PlayerEntity;
             switch (intent.Intention)
@@ -75,7 +160,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
                 case IntentEnum.MouseChanged:
                     break;
                 case IntentEnum.QuickBarPress:
-                    system.SingleKeyPressIntents.Add(IntentEnum.QuickBarPress);
+                    SingleKeyPressIntents.Add(IntentEnum.QuickBarPress);
                     var parsed = int.TryParse(intent.PressedChar.ToString(), out int abilityIndex);
                     if (parsed && abilityIndex == this.AbilityIndex)
                     {
@@ -85,7 +170,6 @@ namespace NamelessRogue.Engine.Systems.Ingame
                     break;                  
                 case IntentEnum.Fire:
                     {          
-
                         Position cursorPosition = namelessGame.CursorEntity.GetComponentOfType<Position>();
                         Position playerPosition = namelessGame.PlayerEntity.GetComponentOfType<Position>();
                         var targeter = namelessGame.TargeterEntity.GetComponentOfType<TergeterComponent>();
@@ -105,10 +189,9 @@ namespace NamelessRogue.Engine.Systems.Ingame
                                 namelessGame.Commander.EnqueueCommand(endTargetingCommand);
                             }
 
-                            var switchModeCommand = new IngameIntentSystemModeSwitchCommand(IngameIntentSystemMode.PlayerMovement);
-                            namelessGame.Commander.EnqueueCommand(switchModeCommand);
+                            namelessGame.ContextToSwitch = ContextFactory.GetIngameContext(namelessGame);
 
-                            system.SingleKeyPressIntents.Add(IntentEnum.Fire);
+                            SingleKeyPressIntents.Add(IntentEnum.Fire);
                         }
                     }
                     break;
@@ -120,9 +203,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
                             namelessGame.Commander.EnqueueCommand(endTargetingCommand);
                         }
 
-                        var switchModeCommand = new IngameIntentSystemModeSwitchCommand(IngameIntentSystemMode.PlayerMovement);
-                        namelessGame.Commander.EnqueueCommand(switchModeCommand);
-
+                        namelessGame.ContextToSwitch = ContextFactory.GetIngameContext(namelessGame);
                     }
                     break;
                 case IntentEnum.SwitchTarget:

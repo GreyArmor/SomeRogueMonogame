@@ -1,20 +1,99 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
-using NamelessRogue.Engine.Abstraction;
 using NamelessRogue.Engine.Components.Interaction;
 using NamelessRogue.Engine.Components.Physical;
 using NamelessRogue.Engine.Components.Rendering;
 using NamelessRogue.Engine.Components.Stats;
+using NamelessRogue.Engine.Factories;
 using NamelessRogue.Engine.Infrastructure;
 using NamelessRogue.Engine.Input;
 using NamelessRogue.shell;
 
 namespace NamelessRogue.Engine.Systems.Ingame
 {
-    public class WeaponTargetingSubProcessor : IngameIntentSystemSubProcessor
+    public class WeaponTargetingIntentSystem : BaseSystem
     {
-        public void Process(NamelessGame namelessGame, IngameIntentSystem system, Intent intent)
+        public WeaponTargetingIntentSystem()
+        {
+            Signature = new HashSet<Type>();
+            Signature.Add(typeof(InputComponent));
+        }
+
+        public override HashSet<Type> Signature { get; }
+
+        public List<IntentEnum> SingleKeyPressIntents { get; set; } = new List<IntentEnum>();
+
+        // The key press that opened the targeting context must not also fire:
+        // the fresh InputSystem of the targeting context sees the still-held key
+        // as a fresh press and translates it immediately. Swallow that initiating
+        // Fire and wait for the key to be released before the next one counts.
+        private bool swallowInitiatingFire = false;
+        private bool sawInitiatingFire = false;
+        private int framesSinceEnteringTargeting = 0;
+        private TargetingState previousTargetingState = TargetingState.NotTargeting;
+
+        public override void Update(GameTime gameTime, NamelessGame namelessGame)
+        {
+            if (!namelessGame.IsActive) { return; }
+
+            if (TargetingSystem.State != previousTargetingState)
+            {
+                previousTargetingState = TargetingSystem.State;
+                if (previousTargetingState == TargetingState.Targeting)
+                {
+                    swallowInitiatingFire = true;
+                    sawInitiatingFire = false;
+                    framesSinceEnteringTargeting = 0;
+                }
+            }
+            framesSinceEnteringTargeting++;
+
+            InputComponent inputComponent = namelessGame.InputEntity.GetComponentOfType<InputComponent>();
+            if (inputComponent != null && !inputComponent.IsDelayed)
+            {
+                foreach (Intent intent in inputComponent.Intents)
+                {
+                    if (SingleKeyPressIntents.Contains(intent.Intention))
+                    {
+                        continue;
+                    }
+
+                    if (swallowInitiatingFire && intent.Intention == IntentEnum.Fire)
+                    {
+                        sawInitiatingFire = true;
+                        continue;
+                    }
+
+                    Process(namelessGame, intent);
+                }
+
+                // Unblock once the initiating press is released (key gone), or if it
+                // never reached this context at all (very quick tap).
+                if (swallowInitiatingFire &&
+                    ((sawInitiatingFire && !inputComponent.Intents.Any(x => x.Intention == IntentEnum.Fire)) ||
+                     (!sawInitiatingFire && framesSinceEnteringTargeting > 2)))
+                {
+                    swallowInitiatingFire = false;
+                }
+
+                inputComponent.Intents.Clear();
+            }
+
+            if (inputComponent != null)
+            {
+                foreach (var intent in SingleKeyPressIntents.ToList())
+                {
+                    if (!inputComponent.Intents.Any(x => x.Intention == intent))
+                    {
+                        SingleKeyPressIntents.Remove(intent);
+                    }
+                }
+            }
+        }
+
+        private void Process(NamelessGame namelessGame, Intent intent)
         {
             switch (intent.Intention)
             {
@@ -93,7 +172,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
                         {
                             FireWeaponCommand command = new FireWeaponCommand(namelessGame.PlayerEntity, cursorPosition.Point, true);
                             namelessGame.Commander.EnqueueCommand(command);
-                            system.SingleKeyPressIntents.Add(IntentEnum.Fire);
+                            SingleKeyPressIntents.Add(IntentEnum.Fire);
                         }
                     }
                     break;
@@ -105,9 +184,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
                             namelessGame.Commander.EnqueueCommand(endTargetingCommand);
                         }
 
-                        var switchModeCommand = new IngameIntentSystemModeSwitchCommand(IngameIntentSystemMode.PlayerMovement);
-                        namelessGame.Commander.EnqueueCommand(switchModeCommand);
-
+                        namelessGame.ContextToSwitch = ContextFactory.GetIngameContext(namelessGame);
                     }
                     break;
                 case IntentEnum.SwitchTarget:
