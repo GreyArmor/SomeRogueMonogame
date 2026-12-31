@@ -385,8 +385,8 @@ namespace NamelessRogue.shell
             var player = CharacterFactory.CreateSimplePlayerCharacter(x * Constants.ChunkSize, y * Constants.ChunkSize, 0, this);
             PlayerEntity = player;
             TestMapPosition = new Position(x * Constants.ChunkSize, y * Constants.ChunkSize, 0);
+			var vehicle = VehicleFactory.CreateTestVehicle(x * Constants.ChunkSize, y * Constants.ChunkSize, 0, this);
 
-           
 
             ChunkManagementSystem chunkManagementSystem = new ChunkManagementSystem();
             //initialize reality bubble

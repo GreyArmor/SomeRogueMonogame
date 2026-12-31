@@ -87,7 +87,7 @@ namespace NamelessRogue.Engine.Infrastructure
             CurrentAnimation.Update(time);
         }
 
-        public void Draw(NamelessGame game, GameTime time, Vector2 position, Vector2 size, Vector2 scale, Microsoft.Xna.Framework.Color color = default)
+        public void Draw(NamelessGame game, GameTime time, Vector2 position, Vector2 size, Vector2 scale, Vector2 origin = default, float rotation = 0f, Microsoft.Xna.Framework.Color color = default)
         {
             CurrentAnimation.Scale = scale;
             if(color == default)
@@ -98,7 +98,7 @@ namespace NamelessRogue.Engine.Infrastructure
             {
                 CurrentAnimation.Color = color;
             }            
-            game.Batch.Draw(CurrentAnimation.TextureRegion, new Microsoft.Xna.Framework.Rectangle(position.ToPoint(), (size * scale).ToPoint()), color);
+            game.Batch.Draw(CurrentAnimation.TextureRegion, new Microsoft.Xna.Framework.Rectangle(position.ToPoint(), (size * scale).ToPoint()), color, rotation, origin, Microsoft.Xna.Framework.Graphics.SpriteEffects.None, 0);
         }
     }
 }

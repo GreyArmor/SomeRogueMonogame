@@ -110,6 +110,7 @@ namespace NamelessRogue.Engine.Infrastructure
             SpriteIdToPath.Add("boxMetal", "Sprites\\boxMetal");
             SpriteIdToPath.Add("barrel", "Sprites\\barrel");
             SpriteIdToPath.Add("bullet", "Sprites\\bullet");
+            SpriteIdToPath.Add("test_car", "Content\\Sprites\\test_car_sprite.ase");
 
             AddAnimatedSprite("ZeroAndOne", "Content\\Sprites\\ZeroAndOne.ase");
             AddAnimatedSprite("ZeroAndOne2", "Content\\Sprites\\ZeroAndOne2.ase");
@@ -123,6 +124,8 @@ namespace NamelessRogue.Engine.Infrastructure
             AddAnimatedSprite("fire1", "Content\\Sprites\\Fire\\fire1.ase");
             AddAnimatedSprite("fire2", "Content\\Sprites\\Fire\\fire2.ase");
             AddAnimatedSprite("fire3", "Content\\Sprites\\Fire\\fire3.ase");
+
+            AddAnimatedSprite("test_car", "Content\\Sprites\\test_car_sprite.ase");
 
             AddStaticSprite("box", "Sprites\\box");
             AddStaticSprite("boxMetal", "Sprites\\boxMetal");

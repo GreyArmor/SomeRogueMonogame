@@ -38,7 +38,7 @@ namespace NamelessRogue.Engine.Systems.Editors
             }
             currentSprite.Update(gameTime);
             namelessGame.Batch.Begin(samplerState: SamplerState.PointClamp);
-            currentSprite.Draw(namelessGame, gameTime, SpritePosition, SpriteSize, Vector2.One, Microsoft.Xna.Framework.Color.White);
+            currentSprite.Draw(namelessGame, gameTime, SpritePosition, SpriteSize, Vector2.One, Vector2.Zero, 0f, Microsoft.Xna.Framework.Color.White);
             namelessGame.Batch.End();
         }
     }

@@ -963,50 +963,78 @@ namespace NamelessRogue.Engine.Systems.Ingame
             foreach (var entity in RegisteredEntities)
             {
 
-				var playerPosition = game.PlayerEntity.GetComponentOfType<Position>();
-				var position = entity.GetComponentOfType<Position>();
-				var distance = (position.Point.ToPoint() - playerPosition.Point.ToPoint()).ToVector2().Length();
+                var playerPosition = game.PlayerEntity.GetComponentOfType<Position>();
+                var position = entity.GetComponentOfType<Position>();
+                var distance = (position.Point.ToPoint() - playerPosition.Point.ToPoint()).ToVector2().Length();
 
-				if (distance > Constants.DebugVisionRangePlusOne)
-				{ continue; }
+                if (distance > Constants.DebugVisionRangePlusOne)
+                { continue; }
 
-				var projectile = entity.GetComponentOfType<ProjectileComponent>();
+                var projectile = entity.GetComponentOfType<ProjectileComponent>();
                 if (projectile != null)
                 {
                     continue;
                 }
 
                 var sprited = entity.GetComponentOfType<AnimatedSpriteObject>();
-               
 
-                if(position.Z != playerPosZ)
+
+                if (position.Z != playerPosZ)
                 { continue; }
 
                 Point screenPoint = camera.PointToScreen(position.X, position.Y);
 
-				if (screenPoint.X >= screen.Width || screenPoint.Y >= screen.Height || screenPoint.X < 0 || screenPoint.Y < 0)
-				{
-					continue;
-				}
+                if (screenPoint.X >= screen.Width || screenPoint.Y >= screen.Height || screenPoint.X < 0 || screenPoint.Y < 0)
+                {
+                    continue;
+                }
 
-				var isVisible = screen.ScreenBuffer[screenPoint.X, screenPoint.Y].isVisible;
+                var isVisible = screen.ScreenBuffer[screenPoint.X, screenPoint.Y].isVisible;
 
-				if (!isVisible)
-				{
-					continue;
-				}
+                if (!isVisible)
+                {
+                    continue;
+                }
 
 
-				int tileHeight = game.GetSettings().GetFontSizeZoomed();
+                int tileHeight = game.GetSettings().GetFontSizeZoomed();
                 int tileWidth = game.GetSettings().GetFontSizeZoomed();
+
 
                 var animation = sprited.CurrentAnimation;
                 if (sprited.CurrentAnimationTimeLeft > 0)
                 {
 
                 }
+
+                int height = tileHeight;
+                int width = tileWidth;
+                float rotation = 0f;
+
+                var vehicle = entity.GetComponentOfType<Vehicle>();
                 var sprite = sprited.Sprite;
-                sprite.Draw(game, gameTime, new Vector2(screenPoint.X * tileWidth, screenPoint.Y * tileHeight), new Vector2(tileWidth, tileHeight), new Vector2(1f), Microsoft.Xna.Framework.Color.White);
+                if (vehicle != null)
+                {
+                    height *= vehicle.Height;
+                    width *= vehicle.Width;
+                    rotation = vehicle.DirectionNormal.ToAngle();
+                    //rotation = 1f;
+                    vehicle.DirectionNormal = Vector2.Rotate(vehicle.DirectionNormal, 0.01f);
+                    var origin = new Vector2(sprite.Width / 2, sprite.Height / 2);
+
+                    sprite.Draw(game, gameTime,
+                        new Vector2((screenPoint.X * tileWidth) + (tileWidth/2), (screenPoint.Y * tileHeight)+(tileWidth / 2)),
+                        new Vector2(width, height), 
+                        new Vector2(1f),
+                        origin, rotation, Microsoft.Xna.Framework.Color.White);
+
+
+                }
+                else
+                {
+                    sprite.Draw(game, gameTime, new Vector2(screenPoint.X * tileWidth, screenPoint.Y * tileHeight), new Vector2(width, height), new Vector2(1f), Vector2.Zero, rotation, Microsoft.Xna.Framework.Color.White);
+
+                }
             }
         }
 
@@ -1049,9 +1077,15 @@ namespace NamelessRogue.Engine.Systems.Ingame
                 int tileHeight = game.GetSettings().GetFontSizeZoomed();
                 int tileWidth = game.GetSettings().GetFontSizeZoomed();
 
-                var animation = sprited.CurrentAnimation;
 
-                    Vector2 positionOnScreen = new Vector2((screenPoint.X * tileWidth) + tileWidth * 0.4f, (screenPoint.Y * tileHeight) + tileHeight / 4);
+                int height = tileHeight;
+                int width = tileWidth;
+                float rotation = 0f;
+
+           
+
+
+                Vector2 positionOnScreen = new Vector2((screenPoint.X * tileWidth) + tileWidth * 0.4f, (screenPoint.Y * tileHeight) + tileHeight / 4);
                     var angleX = -45;
                     Matrix slant = Matrix.CreateTranslation(-positionOnScreen.X, -positionOnScreen.Y, 0f) *
                     Matrix.CreateRotationX(MathHelper.ToRadians(angleX)) *
@@ -1059,10 +1093,31 @@ namespace NamelessRogue.Engine.Systems.Ingame
                     Matrix.CreateScale(1.4f, 1f, 0) *
                     Matrix.CreateTranslation(positionOnScreen.X, positionOnScreen.Y, 0f);
                     game.Batch.Begin(samplerState: SamplerState.PointClamp, transformMatrix: slant);
-                    var sprite = sprited.Sprite;                
-                    sprite.Draw(game, gameTime, positionOnScreen, new Vector2(tileWidth, tileHeight), new Vector2(1f), shadowColor);
-                    game.Batch.End();
-              }
+                
+                var sprite = sprited.Sprite;
+                var vehicle = entity.GetComponentOfType<Vehicle>();
+                if (vehicle != null)
+                {
+                    height *= vehicle.Height;
+                    width *= vehicle.Width;
+                    rotation = vehicle.DirectionNormal.ToAngle();
+                    var origin = new Vector2(sprite.Width / 2, sprite.Height / 2);
+
+                    sprite.Draw(game, gameTime,
+                        new Vector2((screenPoint.X * tileWidth) + (tileWidth / 2), (screenPoint.Y * tileHeight) + (tileWidth / 2)),
+                        new Vector2(width, height),
+                        new Vector2(1f),
+                        origin, rotation, shadowColor);
+
+                }
+                else
+                {                  
+                    sprite.Draw(game, gameTime, positionOnScreen, new Vector2(width, height), new Vector2(1f), Vector2.Zero, 0f, shadowColor);
+                  
+                }
+
+                game.Batch.End();
+            }
         }
 
         public class AtlasTileData

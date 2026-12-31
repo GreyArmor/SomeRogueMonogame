@@ -79,9 +79,9 @@ namespace NamelessRogue.Engine.Systems.Ingame
                 actionPointsBar.SetCurrentLoop(actionPointsBarAnimation);
             }
             game.Batch.Begin();
-            healthBar.Draw(game, gameTime, HealthPosition, healthBar.Size, new Vector2(1, 1f), Microsoft.Xna.Framework.Color.White);
-            energyBar.Draw(game, gameTime, EnergyPosition, energyBar.Size, new Vector2(1, 1f), Microsoft.Xna.Framework.Color.White);
-            actionPointsBar.Draw(game, gameTime, ActionPointsPosition, actionPointsBar.Size, new Vector2(1, 1f), Microsoft.Xna.Framework.Color.White);
+            healthBar.Draw(game, gameTime, HealthPosition, healthBar.Size, new Vector2(1, 1f), Vector2.Zero, 0f, Microsoft.Xna.Framework.Color.White);
+            energyBar.Draw(game, gameTime, EnergyPosition, energyBar.Size, new Vector2(1, 1f), Vector2.Zero, 0f, Microsoft.Xna.Framework.Color.White);
+            actionPointsBar.Draw(game, gameTime, ActionPointsPosition, actionPointsBar.Size, new Vector2(1, 1f), Vector2.Zero, 0f, Microsoft.Xna.Framework.Color.White);
             game.Batch.End();
         }
     }
