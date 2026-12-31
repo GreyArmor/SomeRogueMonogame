@@ -1,5 +1,6 @@
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using NamelessRogue.Engine.Context;
 using NamelessRogue.Engine.Factories;
 using NamelessRogue.Engine.Serialization;
 using NamelessRogue.Engine.Systems;
@@ -33,7 +34,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
 		{
 			while (namelessGame.Commander.DequeueCommand(out LoadGameScreenBackCommand _))
 			{
-				namelessGame.ContextToSwitch = ContextFactory.GetMainMenuContext(namelessGame);
+				namelessGame.ContextToSwitch = ResolveBackContext(namelessGame);
 			}
 
 			while (namelessGame.Commander.DequeueCommand(out LoadGameScreenLoadSaveCommand load))
@@ -53,8 +54,19 @@ namespace NamelessRogue.Engine.Systems.Ingame
 
 			if (fresh.Contains(Keys.Escape))
 			{
-				namelessGame.ContextToSwitch = ContextFactory.GetMainMenuContext(namelessGame);
+				namelessGame.ContextToSwitch = ResolveBackContext(namelessGame);
 			}
+		}
+
+		/// <summary>
+		/// Back/Esc returns to the pause menu when the screen was opened from it,
+		/// otherwise to the main menu.
+		/// </summary>
+		static GameContext ResolveBackContext(NamelessGame namelessGame)
+		{
+			var returnContext = ContextFactory.PendingReturnContext;
+			ContextFactory.PendingReturnContext = null;
+			return returnContext ?? ContextFactory.GetMainMenuContext(namelessGame);
 		}
 	}
 }

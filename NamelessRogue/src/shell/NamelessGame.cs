@@ -534,8 +534,13 @@ namespace NamelessRogue.shell
 
 		public void PlayMainMenuTheme()
 		{
+			_lastMusicThemeId = CurrentContext.MusicThemeId;
 			Commander.EnqueueCommand(new PlaySoundCommand(CurrentContext.MusicThemeId, true, 0.0f, true));
 		}
+
+		// Music theme last started by a context switch, so switching between
+		// contexts with the same theme doesn't restart the track.
+		string _lastMusicThemeId;
 
 
 		bool saveScheduled = false;
@@ -721,7 +726,14 @@ namespace NamelessRogue.shell
 			{
 				CurrentContext.GumScreen?.RemoveFromRoot();
 				CurrentContext = ContextToSwitch;
-				Commander.EnqueueCommand(new PlaySoundCommand(CurrentContext.MusicThemeId, true, 0, true));
+				// Don't restart the track when switching between contexts that share
+				// the same music theme (e.g. Ingame <-> pause menu): the song would
+				// stop and fade in again on every pause toggle.
+				if (_lastMusicThemeId != CurrentContext.MusicThemeId)
+				{
+					_lastMusicThemeId = CurrentContext.MusicThemeId;
+					Commander.EnqueueCommand(new PlaySoundCommand(CurrentContext.MusicThemeId, true, 0, true));
+				}
 				CurrentContext.GumScreen?.AddToRoot();
 				ContextToSwitch = null;
 			}

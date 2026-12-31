@@ -66,6 +66,10 @@
     <Binding key="D0" intent="QuickBarPress" />
     <Binding key="C" intent="Chat" />
   </MappingSet>
+  <MappingSet name="Pause">
+    <!-- The pause menu is mouse-driven apart from Esc, which resumes the game. -->
+    <Binding key="Escape" intent="Escape" />
+  </MappingSet>
   <MappingSet name="WorldMap">
     <Binding key="Up" intent="MoveUp" />
     <Binding key="NumPad8" intent="MoveUp" />

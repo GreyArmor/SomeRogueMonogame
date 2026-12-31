@@ -32,6 +32,21 @@ namespace NamelessRogue.Engine.Factories
     {
         private static List<ISystem> ingameLogicSystems = null;
         private static List<ISystem> ingameRenderSystems = null;
+
+        // The one input system shared by all contexts; each context owns its own
+        // IKeyIntentTraslator (GameContext.KeyIntentTranslator) which the system
+        // reads from the current context every frame. Kept alive across
+        // ReleaseAllContexts so the window event subscription is not duplicated.
+        private static InputSystem inputSystem;
+        public static InputSystem GetInputSystem(NamelessGame game)
+        {
+            if (inputSystem == null)
+            {
+                inputSystem = new InputSystem(game);
+            }
+            return inputSystem;
+        }
+
         private static GameContext IngameContext;
         public static GameContext GetIngameContext(NamelessGame game)
         {
@@ -48,7 +63,7 @@ namespace NamelessRogue.Engine.Factories
 
                 ingameLogicSystems = new List<ISystem>();
 				ingameLogicSystems.Add(new ChunkManagementSystem());
-				ingameLogicSystems.Add(new InputSystem(new IngameKeyIntentTraslator("Ingame"), game));
+				ingameLogicSystems.Add(GetInputSystem(game));
                 ingameLogicSystems.Add(ingameIntentSystem);
                 ingameLogicSystems.Add(new PlayerMovementSystem());
                 ingameLogicSystems.Add(new InteractSystem());
@@ -87,7 +102,7 @@ namespace NamelessRogue.Engine.Factories
                 ingameRenderSystems.Add(new SFXSystem());
                 ingameRenderSystems.Add(new DayNightPostProcess(game, game.DayNight));
 
-                IngameContext = new GameContext(ingameLogicSystems.ToList(), ingameRenderSystems, UIContainer.Instance.HudScreen, "InGame");
+                IngameContext = new GameContext(ingameLogicSystems.ToList(), ingameRenderSystems, UIContainer.Instance.HudScreen, "InGame") { KeyIntentTranslator = new IngameKeyIntentTraslator("Ingame") };
                 return IngameContext;
             }
         }
@@ -104,7 +119,7 @@ namespace NamelessRogue.Engine.Factories
             {
                 var systems = new List<ISystem>();
 
-                systems.Add(new InputSystem(new IngameKeyIntentTraslator("Ingame"), game));
+                systems.Add(GetInputSystem(game));
                 systems.Add(new IngameIntentSystem());
                 systems.Add(new InteractSystem());
                 systems.Add(new VisibilitySystem());
@@ -116,7 +131,7 @@ namespace NamelessRogue.Engine.Factories
                 var renderingSystem = new RenderingSystem(game.GetSettings());
                 var uiSystem = new UIRenderSystem(game);     
 
-                IngameContextMenu = new GameContext(systems.ToList(), new List<ISystem>() { renderingSystem, uiSystem, new HudElementsRenderingSystem(game.Settings) }, UIContainer.Instance.HudScreen, "InGame");
+                IngameContextMenu = new GameContext(systems.ToList(), new List<ISystem>() { renderingSystem, uiSystem, new HudElementsRenderingSystem(game.Settings) }, UIContainer.Instance.HudScreen, "InGame") { KeyIntentTranslator = new IngameKeyIntentTraslator("Ingame") };
 
                 return IngameContextMenu;
             }
@@ -141,8 +156,49 @@ namespace NamelessRogue.Engine.Factories
 
                 // Same shared render-system instances as Ingame, so world state and sprites
                 // keep rendering behind the targeting overlay.
-                weaponTargetingContext = new GameContext(systems, ingameRenderSystems, UIContainer.Instance.HudScreen, "InGame");
+                weaponTargetingContext = new GameContext(systems, ingameRenderSystems, UIContainer.Instance.HudScreen, "InGame") { KeyIntentTranslator = new IngameKeyIntentTraslator("Ingame") };
                 return weaponTargetingContext;
+            }
+        }
+
+        /// <summary>
+        /// Context a sub-screen (Load Game / Keybindings / Options) should return to
+        /// when its Back/Esc fires: the pause menu when it was opened from there,
+        /// otherwise the main menu. Consumed (cleared) on use; set by the pause
+        /// screen system before switching away.
+        /// </summary>
+        public static GameContext PendingReturnContext { get; set; }
+
+        private static GameContext pauseContext;
+        public static GameContext GetPauseContext(NamelessGame game)
+        {
+
+            if (pauseContext != null)
+            {
+                return pauseContext;
+            }
+            else
+            {
+                // The pause menu freezes the game: the shared InputSystem translates keys
+                // through the dedicated "Pause" binding set (Esc resumes), the pause
+                // intent system (Esc toggle) and the pause screen driver run; every
+                // other Ingame logic system is dropped. Render systems are the shared
+                // Ingame instances (plus the pause overlay's own Gum rendering), so the
+                // world and HUD keep rendering behind the menu.
+                var screen = new Panel();
+                var viewModel = new PauseScreenViewModel(game, screen);
+                var gumUI = new GumUiRenderingSystem(game, null, screen, viewModel);
+
+                var systems = new List<ISystem>
+                {
+                    GetInputSystem(game),
+                    new PauseIntentSystem(),
+                    new PauseScreenSystem(viewModel),
+                    ingameLogicSystems.OfType<SoundPlaySystem>().First(),
+                };
+
+                pauseContext = new GameContext(systems, ingameRenderSystems.Append(gumUI), UIContainer.Instance.HudScreen, "InGame", screen) { KeyIntentTranslator = new PauseKeyIntentTranslator("Pause") };
+                return pauseContext;
             }
         }
 
@@ -165,7 +221,7 @@ namespace NamelessRogue.Engine.Factories
 
                 // Same shared render-system instances as Ingame, so the world keeps rendering
                 // behind the targeting overlay.
-                abilityTargetingContext = new GameContext(systems, ingameRenderSystems, UIContainer.Instance.HudScreen, "InGame");
+                abilityTargetingContext = new GameContext(systems, ingameRenderSystems, UIContainer.Instance.HudScreen, "InGame") { KeyIntentTranslator = new IngameKeyIntentTraslator("Ingame") };
                 return abilityTargetingContext;
             }
         }
@@ -183,7 +239,7 @@ namespace NamelessRogue.Engine.Factories
             {
                 var renderingSystem = new MapRenderingSystem(game.GetSettings(), game.WorldSettings);
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new WorldMapKeyIntentTranslator("WorldMap"), game));
+                systems.Add(GetInputSystem(game));
                 systems.Add(new WorldBoardIntentSystem());
                 systems.Add(new WorldBoardScreenSystem(renderingSystem));
                 systems.Add(new SoundPlaySystem());
@@ -191,7 +247,7 @@ namespace NamelessRogue.Engine.Factories
                 var uiSystem = new UIRenderSystem(game);
 
                 // create and init the UI manager
-                WorldBoardContext = new GameContext(systems, new List<ISystem>() { renderingSystem, uiSystem }, UIContainer.Instance.MapScreen, "WorldMap");
+                WorldBoardContext = new GameContext(systems, new List<ISystem>() { renderingSystem, uiSystem }, UIContainer.Instance.MapScreen, "WorldMap") { KeyIntentTranslator = new WorldMapKeyIntentTranslator("WorldMap") };
                 return WorldBoardContext;
             }
         }
@@ -208,7 +264,7 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new MainMenuKeyIntentTranslator(),game ));
+                systems.Add(GetInputSystem(game));
                 systems.Add(new MainMenuScreenSystem());
                 systems.Add(new SoundPlaySystem());
                 var uiSystem = new UIRenderSystem(game);
@@ -218,7 +274,7 @@ namespace NamelessRogue.Engine.Factories
                 var mainScreenViewModel = new MainMenuViewModel(game, screen);
 				var gumUI = new GumUiRenderingSystem(game, worldGenContext, screen, mainScreenViewModel);
 				// create and init the UI manager
-				mainMenuContext = new GameContext(systems, new List<ISystem>() { backgroundSystem, gumUI }, UIContainer.Instance.MainMenu, "MainMenu", screen);
+				mainMenuContext = new GameContext(systems, new List<ISystem>() { backgroundSystem, gumUI }, UIContainer.Instance.MainMenu, "MainMenu", screen) { KeyIntentTranslator = new MainMenuKeyIntentTranslator() };
                 return mainMenuContext;
             }
         }
@@ -338,7 +394,7 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new InventoryKeyIntentTranslator("Inventory"), game));
+                systems.Add(GetInputSystem(game));
                 systems.Add(new InventoryScreenSystem());
                 systems.Add(new InventorySystem());
                 systems.Add(new ConsumableSystem());
@@ -347,7 +403,7 @@ namespace NamelessRogue.Engine.Factories
                 systems.Add(new SoundPlaySystem());
                 var uiSystem = new UIRenderSystem(game);
 
-                inventoryContext = new GameContext(systems, new List<ISystem>() { uiSystem }, UIContainer.Instance.InventoryScreen, "");
+                inventoryContext = new GameContext(systems, new List<ISystem>() { uiSystem }, UIContainer.Instance.InventoryScreen, "") { KeyIntentTranslator = new InventoryKeyIntentTranslator("Inventory") };
                 return inventoryContext;
             }
         }
@@ -363,13 +419,13 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new AbilityKeyIntentTranslator("AbilityScreen"), game));
+                systems.Add(GetInputSystem(game));
                 systems.Add(new AbilityScreenSystem());
                 systems.Add(new ModifierSystem());
                 systems.Add(new SoundPlaySystem());
                 var uiSystem = new UIRenderSystem(game);
 
-                abilityScreenContext = new GameContext(systems, new List<ISystem>() { uiSystem }, UIContainer.Instance.AbilityScreen, "");
+                abilityScreenContext = new GameContext(systems, new List<ISystem>() { uiSystem }, UIContainer.Instance.AbilityScreen, "") { KeyIntentTranslator = new AbilityKeyIntentTranslator("AbilityScreen") };
                 return abilityScreenContext;
             }
         }
@@ -386,13 +442,13 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new PickUpKeyIntentTranslator("PickUpItem"), game));
+                systems.Add(GetInputSystem(game));
                 systems.Add(new PickUpItemScreenSystem());
                 systems.Add(new InventorySystem());
                 systems.Add(new SoundPlaySystem());
                 var uiSystem = new UIRenderSystem(game);
 
-                pickUpContext = new GameContext(systems, new List<ISystem>() { uiSystem }, UIContainer.Instance.MainMenu, "");
+                pickUpContext = new GameContext(systems, new List<ISystem>() { uiSystem }, UIContainer.Instance.MainMenu, "") { KeyIntentTranslator = new PickUpKeyIntentTranslator("PickUpItem") };
                 return pickUpContext;
             }
         }
@@ -409,14 +465,14 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new MainMenuKeyIntentTranslator(), game));
+                systems.Add(GetInputSystem(game));
                 systems.Add(new WorldGenerationSystem());
                 systems.Add(new SoundPlaySystem());
                 var uiSystem = new UIRenderSystem(game);
 
 
 
-				worldGenContext = new GameContext(systems, new List<ISystem>() { uiSystem}, UIContainer.Instance.WorldGenScreen, "NewWorld");
+				worldGenContext = new GameContext(systems, new List<ISystem>() { uiSystem}, UIContainer.Instance.WorldGenScreen, "NewWorld") { KeyIntentTranslator = new MainMenuKeyIntentTranslator() };
                 return worldGenContext;
             }
         }
@@ -432,12 +488,12 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new MainMenuKeyIntentTranslator(), game));
+                systems.Add(GetInputSystem(game));
                 systems.Add(new WorldGenerationProgressSystem());
                 systems.Add(new SoundPlaySystem());
                 var uiSystem = new UIRenderSystem(game);
 
-                worldGenerationProgressContext = new GameContext(systems, new List<ISystem>() { uiSystem }, UIContainer.Instance.WorldGenerationProgressUI, "NewWorld");
+                worldGenerationProgressContext = new GameContext(systems, new List<ISystem>() { uiSystem }, UIContainer.Instance.WorldGenerationProgressUI, "NewWorld") { KeyIntentTranslator = new MainMenuKeyIntentTranslator() };
                 return worldGenerationProgressContext;
             }
         }
@@ -458,6 +514,8 @@ namespace NamelessRogue.Engine.Factories
             IngameContextMenu = null;
             weaponTargetingContext = null;
             abilityTargetingContext = null;
+            pauseContext = null;
+            PendingReturnContext = null;
             inventoryContext = null;
             abilityScreenContext = null;
             mainMenuContext = null;
@@ -496,13 +554,13 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new MainMenuKeyIntentTranslator(), game));
+                systems.Add(GetInputSystem(game));
                 systems.Add(new EditorDialogScreenSystem());
                 systems.Add(new SoundPlaySystem());
                 var uiSystem = new UIRenderSystem(game);
                 var backgroundSystem = new MainMenuBackgroundRenderingSystem(game);
 
-                EditorDialogContext = new GameContext(systems, new List<ISystem>() { backgroundSystem, uiSystem }, UIContainer.Instance.EditorDialogScreen, "Dialog");
+                EditorDialogContext = new GameContext(systems, new List<ISystem>() { backgroundSystem, uiSystem }, UIContainer.Instance.EditorDialogScreen, "Dialog") { KeyIntentTranslator = new MainMenuKeyIntentTranslator() };
                 return EditorDialogContext;
             }
         }
@@ -518,13 +576,13 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new MainMenuKeyIntentTranslator(), game));
+                systems.Add(GetInputSystem(game));
                 systems.Add(new EditorQuestScreenSystem());
                 systems.Add(new SoundPlaySystem());
                 var uiSystem = new UIRenderSystem(game);
                 var backgroundSystem = new MainMenuBackgroundRenderingSystem(game);
 
-                EditorQuestContext = new GameContext(systems, new List<ISystem>() { backgroundSystem, uiSystem }, UIContainer.Instance.EditorQuestScreen, "Dialog");
+                EditorQuestContext = new GameContext(systems, new List<ISystem>() { backgroundSystem, uiSystem }, UIContainer.Instance.EditorQuestScreen, "Dialog") { KeyIntentTranslator = new MainMenuKeyIntentTranslator() };
                 return EditorQuestContext;
             }
         }
@@ -542,7 +600,7 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new IngameKeyIntentTraslator("Ingame"), game));
+                systems.Add(GetInputSystem(game));
                 systems.Add(new DialogIntentSystem());
                 systems.Add(new DialogSystem());
                 systems.Add(new DialogScreenSystem());
@@ -550,7 +608,7 @@ namespace NamelessRogue.Engine.Factories
                 var uiSystem = new UIRenderSystem(game);
                 var renderingSystem = new RenderingSystem(game.GetSettings());
 
-                DialogContext = new GameContext(systems, new List<ISystem>() { renderingSystem, uiSystem }, new List<IBaseGuiScreen>() { UIContainer.Instance.DialogScreen, UIContainer.Instance.HudScreen, } , "Dialog");
+                DialogContext = new GameContext(systems, new List<ISystem>() { renderingSystem, uiSystem }, new List<IBaseGuiScreen>() { UIContainer.Instance.DialogScreen, UIContainer.Instance.HudScreen, } , "Dialog") { KeyIntentTranslator = new IngameKeyIntentTraslator("Ingame") };
                 return DialogContext;
             }
         }
@@ -566,7 +624,7 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new IngameKeyIntentTraslator("Ingame"), game));
+                systems.Add(GetInputSystem(game));
                 systems.Add(new PickOptionDialogIntentSystem());
                 systems.Add(new PickOptionItemPickupDialogSystem());
                 systems.Add(new PickOptionDialogScreenSystem());
@@ -575,7 +633,7 @@ namespace NamelessRogue.Engine.Factories
                 var uiSystem = new UIRenderSystem(game);
                 var renderingSystem = new RenderingSystem(game.GetSettings());
 
-                PickupItemsDialogContext = new GameContext(systems, new List<ISystem>() { renderingSystem, uiSystem }, new List<IBaseGuiScreen>() { UIContainer.Instance.PickOptionDialogScreen, UIContainer.Instance.HudScreen, }, "Dialog");
+                PickupItemsDialogContext = new GameContext(systems, new List<ISystem>() { renderingSystem, uiSystem }, new List<IBaseGuiScreen>() { UIContainer.Instance.PickOptionDialogScreen, UIContainer.Instance.HudScreen, }, "Dialog") { KeyIntentTranslator = new IngameKeyIntentTraslator("Ingame") };
                 return PickupItemsDialogContext;
             }
         }
@@ -592,13 +650,13 @@ namespace NamelessRogue.Engine.Factories
             else
             {
                 var systems = new List<ISystem>();
-                systems.Add(new InputSystem(new TradeScreenIntentTranslator("Trade"), game));
+                systems.Add(GetInputSystem(game));
                 systems.Add(new TradeScreenIntentSystem());
                 systems.Add(new TradeScreenSystem());
                 systems.Add(new InventorySystem());
                 systems.Add(new SoundPlaySystem());
                 var uiSystem = new UIRenderSystem(game);
-                TradeScreenContext = new GameContext(systems, new List<ISystem>() { uiSystem }, new List<IBaseGuiScreen>() { UIContainer.Instance.TradeScreen }, "Trade");
+                TradeScreenContext = new GameContext(systems, new List<ISystem>() { uiSystem }, new List<IBaseGuiScreen>() { UIContainer.Instance.TradeScreen }, "Trade") { KeyIntentTranslator = new TradeScreenIntentTranslator("Trade") };
                 return TradeScreenContext;
             }
         }
@@ -615,7 +673,7 @@ namespace NamelessRogue.Engine.Factories
 			else
 			{
 				var systems = new List<ISystem>();
-				systems.Add(new InputSystem(new OptionsIntentTranslator(), game));
+				systems.Add(GetInputSystem(game));
 				systems.Add(new OptionsIntentSystem());
 				systems.Add(new OptionsScreenSystem());
 				systems.Add(new SoundPlaySystem());
@@ -625,7 +683,7 @@ namespace NamelessRogue.Engine.Factories
 				var mainScreenViewModel = new OptionsScreenViewModel(game, screen);
 				var gumUI = new GumUiRenderingSystem(game, worldGenContext, screen, mainScreenViewModel);
 
-				OptionsScreenContext = new GameContext(systems, new List<ISystem>() { uiSystem, gumUI }, new List<IBaseGuiScreen>(), "Options", screen);
+				OptionsScreenContext = new GameContext(systems, new List<ISystem>() { uiSystem, gumUI }, new List<IBaseGuiScreen>(), "Options", screen) { KeyIntentTranslator = new OptionsIntentTranslator() };
 				return OptionsScreenContext;
 			}
 		}
@@ -688,7 +746,7 @@ namespace NamelessRogue.Engine.Factories
 				var gumUI = new GumUiRenderingSystem(game, worldGenContext, screen, viewModel);
 
 				var systems = new List<ISystem>();
-				systems.Add(new InputSystem(new CharacterstatsScreenItentTranslator(), game));
+				systems.Add(GetInputSystem(game));
 				systems.Add(new CharactersStatsScreeIntentSystem());
 				systems.Add(new CharacterStatsScreenSystem(viewModel));
 				systems.Add(new SoundPlaySystem());
@@ -697,7 +755,7 @@ namespace NamelessRogue.Engine.Factories
 				
               
 
-				CharacterStatsScreenContext = new GameContext(systems, new List<ISystem>() { uiSystem, gumUI }, new List<IBaseGuiScreen>(), "Stats", screen);
+				CharacterStatsScreenContext = new GameContext(systems, new List<ISystem>() { uiSystem, gumUI }, new List<IBaseGuiScreen>(), "Stats", screen) { KeyIntentTranslator = new CharacterstatsScreenItentTranslator() };
 				return CharacterStatsScreenContext;
 			}
 		}

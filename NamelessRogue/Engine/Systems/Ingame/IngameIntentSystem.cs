@@ -336,6 +336,8 @@ namespace NamelessRogue.Engine.Systems.Ingame
                     break;
                 case IntentEnum.Escape:
                     {
+                        ContextFactory.PendingReturnContext = null;
+                        namelessGame.ContextToSwitch = ContextFactory.GetPauseContext(namelessGame);
                     }
                     break;
                 case IntentEnum.SwitchTarget:

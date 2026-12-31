@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using NamelessRogue.Engine.Context;
 using NamelessRogue.Engine.Factories;
 using NamelessRogue.Engine.Systems;
 using NamelessRogue.Engine.UI;
@@ -32,7 +33,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
         {
             while (namelessGame.Commander.DequeueCommand(out KeyBindingEditorBackCommand _))
             {
-                namelessGame.ContextToSwitch = ContextFactory.GetMainMenuContext(namelessGame);
+                namelessGame.ContextToSwitch = ResolveBackContext(namelessGame);
             }
 
             var pressed = Keyboard.GetState().GetPressedKeys();
@@ -52,7 +53,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
                 }
                 else
                 {
-                    namelessGame.ContextToSwitch = ContextFactory.GetMainMenuContext(namelessGame);
+                    namelessGame.ContextToSwitch = ResolveBackContext(namelessGame);
                 }
                 return;
             }
@@ -71,5 +72,16 @@ namespace NamelessRogue.Engine.Systems.Ingame
             key is Keys.LeftControl or Keys.RightControl
                 or Keys.LeftShift or Keys.RightShift
                 or Keys.LeftAlt or Keys.RightAlt;
+
+        /// <summary>
+        /// Back/Esc returns to the pause menu when the editor was opened from it,
+        /// otherwise to the main menu.
+        /// </summary>
+        static GameContext ResolveBackContext(NamelessGame namelessGame)
+        {
+            var returnContext = ContextFactory.PendingReturnContext;
+            ContextFactory.PendingReturnContext = null;
+            return returnContext ?? ContextFactory.GetMainMenuContext(namelessGame);
+        }
     }
 }

@@ -1,5 +1,6 @@
 ﻿using Microsoft.Xna.Framework;
 using NamelessRogue.Engine.Components;
+using NamelessRogue.Engine.Context;
 using NamelessRogue.Engine.Factories;
 using NamelessRogue.Engine.UI.GumScreens.Commands.MainMenu;
 using NamelessRogue.Screens;
@@ -17,7 +18,7 @@ namespace NamelessRogue.Engine.Systems.Ingame
 		{
 			while (namelessGame.Commander.DequeueCommand(out OptionsScreenBackCommand command))
 			{
-				namelessGame.ContextToSwitch = ContextFactory.GetMainMenuContext(namelessGame);
+				namelessGame.ContextToSwitch = ResolveBackContext(namelessGame);
 			}
 
 			while (namelessGame.Commander.DequeueCommand(out OptionsScreenApplyCommand command))
@@ -41,6 +42,17 @@ namespace NamelessRogue.Engine.Systems.Ingame
 			settings.MasterVolume = (float)screen.MasterVolumeSlider.Value;
 			settings.MusicVolume = (float)screen.MusicSlider.Value;
 			settings.SfxVolume = (float)screen.SFXSlider.Value;
+		}
+
+		/// <summary>
+		/// Back returns to the pause menu when the screen was opened from it,
+		/// otherwise to the main menu.
+		/// </summary>
+		static GameContext ResolveBackContext(NamelessGame namelessGame)
+		{
+			var returnContext = ContextFactory.PendingReturnContext;
+			ContextFactory.PendingReturnContext = null;
+			return returnContext ?? ContextFactory.GetMainMenuContext(namelessGame);
 		}
 	}
 }

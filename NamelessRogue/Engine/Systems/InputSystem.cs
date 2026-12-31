@@ -20,15 +20,20 @@ namespace NamelessRogue.Engine.Systems
         SecondDelay,
         ThirdDelay,     
     }
+    /// <summary>
+    /// The single input system shared by all contexts (one instance lives in
+    /// ContextFactory.GetInputSystem). Each context owns its own
+    /// IKeyIntentTraslator (GameContext.KeyIntentTranslator), which is read from
+    /// the current context every frame; key tracking state (held keys, repeat
+    /// delay) is preserved across context switches.
+    /// </summary>
     public class InputSystem : BaseSystem
     {
 
-        IKeyIntentTraslator translator;
         private readonly NamelessGame namelessGame;
 
-        public InputSystem(IKeyIntentTraslator translator, NamelessGame namelessGame)
+        public InputSystem(NamelessGame namelessGame)
         {
-            this.translator = translator;
             this.namelessGame = namelessGame;
             namelessGame.Window.TextInput += WindowOnTextInput;
             namelessGame.Window.KeyDown += Window_KeyDown;
@@ -67,6 +72,8 @@ namespace NamelessRogue.Engine.Systems
             //secondDelayTime = 300;
             //thirdDelayTime = 100;     
             //noDelayTime = 48;
+            var context = namelessGame.CurrentContext;
+
             lastState = Keyboard.GetState();
             var newKeys = lastState.GetPressedKeys();
 
@@ -98,7 +105,8 @@ namespace NamelessRogue.Engine.Systems
                 inputComponent.IsDelayed = false;
                 previousGametimeForMove = (long)gameTime.TotalGameTime.TotalMilliseconds;
 
-                if (inputComponent != null)
+                var translator = context.KeyIntentTranslator;
+                if (inputComponent != null && translator != null)
                 {
                     inputComponent.Intents.AddRange(translator.Translate(lastKeys, lastCommand, Mouse.GetState()));
                     lastCommand = Char.MinValue;

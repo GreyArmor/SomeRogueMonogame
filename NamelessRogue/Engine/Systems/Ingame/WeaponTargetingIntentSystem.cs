@@ -26,9 +26,10 @@ namespace NamelessRogue.Engine.Systems.Ingame
         public List<IntentEnum> SingleKeyPressIntents { get; set; } = new List<IntentEnum>();
 
         // The key press that opened the targeting context must not also fire:
-        // the fresh InputSystem of the targeting context sees the still-held key
-        // as a fresh press and translates it immediately. Swallow that initiating
-        // Fire and wait for the key to be released before the next one counts.
+        // the shared InputSystem carries key tracking across the context switch,
+        // so the still-held initiating key is not treated as a fresh press and
+        // flows through the repeat-delay window. Swallow that initiating Fire and
+        // wait for the key to be released before the next one counts.
         private bool swallowInitiatingFire = false;
         private bool sawInitiatingFire = false;
         private int framesSinceEnteringTargeting = 0;

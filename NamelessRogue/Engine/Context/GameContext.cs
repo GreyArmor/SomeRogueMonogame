@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Gum.Forms.Controls;
 using Microsoft.Xna.Framework;
 using NamelessRogue.Engine.Abstraction;
+using NamelessRogue.Engine.Input;
 using NamelessRogue.Engine.UI;
 using NamelessRogue.shell;
 
@@ -18,6 +19,15 @@ namespace NamelessRogue.Engine.Context
         public HashSet<ISystem> Systems { get; } = new HashSet<ISystem>();
         public HashSet<ISystem> RenderingSystems { get; } = new HashSet<ISystem>();
         public string MusicThemeId { get; set; }
+
+        /// <summary>
+        /// The key-binding set this context translates input through. The shared
+        /// InputSystem (see ContextFactory.GetInputSystem) reads this from the
+        /// current context each frame, so every context owns its own bindings
+        /// while a single system handles all contexts. Null for contexts that
+        /// have no InputSystem.
+        /// </summary>
+        public IKeyIntentTraslator KeyIntentTranslator { get; set; }
 
         public FrameworkElement GumScreen { get; set; } = null;
         public GameContext(IEnumerable<ISystem> systems, IEnumerable<ISystem> renderingSystems, BaseScreen contextScreen, string musicThemeId, FrameworkElement screen = null)

@@ -22,6 +22,13 @@ namespace NamelessRogue.Engine.UI.GumScreens.Commands.MainMenu
 
 	internal class KeyBindingEditorBackCommand : ICommand { }
 
+	internal class PauseScreenResumeCommand : ICommand { }
+	internal class PauseScreenSaveCommand : ICommand { }
+	internal class PauseScreenLoadCommand : ICommand { }
+	internal class PauseScreenKeyBindingsCommand : ICommand { }
+	internal class PauseScreenSettingsCommand : ICommand { }
+	internal class PauseScreenQuitCommand : ICommand { }
+
 	internal class LoadGameScreenBackCommand : ICommand { }
 	internal class LoadGameScreenLoadSaveCommand : ICommand
 	{
