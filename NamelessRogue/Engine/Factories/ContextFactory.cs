@@ -92,8 +92,11 @@ namespace NamelessRogue.Engine.Factories
                 // var renderingSystem = new RenderingSystem(game.GetSettings());
                 ingameRenderSystems = new List<ISystem>();
                 var renderingSystem = new RenderingSystem(game.GetSettings());
+                var renderingSystem3D = new RenderingSystem3D(game.GetSettings(), game);
                 var uiSystem = new UIRenderSystem(game);
                 ingameRenderSystems.Add(renderingSystem);
+                ingameRenderSystems.Add(renderingSystem3D);
+                ingameRenderSystems.Add(ingameIntentSystem);
                 ingameRenderSystems.Add(uiSystem);
 
                 ingameRenderSystems.Add(new HudElementsRenderingSystem(game.Settings));

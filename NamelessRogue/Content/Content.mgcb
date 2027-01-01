@@ -20,18 +20,18 @@
 /processorParam:DebugMode=Optimize
 /build:ChunkShader3D.fx
 
-#begin DayNightPostProcess.fx
-/importer:EffectImporter
-/processor:EffectProcessor
-/processorParam:DebugMode=Auto
-/build:DayNightPostProcess.fx
-
 #begin Common.fx
 /importer:EffectImporter
 /processor:EffectProcessor
 /processorParam:DebugMode=Auto
 /processorParam:Defines=
 /build:Common.fx
+
+#begin DayNightPostProcess.fx
+/importer:EffectImporter
+/processor:EffectProcessor
+/processorParam:DebugMode=Auto
+/build:DayNightPostProcess.fx
 
 #begin DFfont.png
 /importer:TextureImporter
@@ -98,6 +98,18 @@
 /processorParam:MakeSquare=False
 /processorParam:TextureFormat=Color
 /build:SideTexture.png
+
+#begin Models/test_car_model.png
+/importer:TextureImporter
+/processor:TextureProcessor
+/processorParam:ColorKeyColor=255,0,255,255
+/processorParam:ColorKeyEnabled=False
+/processorParam:GenerateMipmaps=False
+/processorParam:PremultiplyAlpha=True
+/processorParam:ResizeToPowerOfTwo=False
+/processorParam:MakeSquare=False
+/processorParam:TextureFormat=Color
+/build:Models/test_car_model.png
 
 #begin sounds/171705__peepholecircus__sci-fi-door.wav
 /importer:WavImporter

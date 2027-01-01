@@ -134,6 +134,15 @@
     <None Update="Content\Fonts\AnonymousPro-Regular.ttf">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+    <None Update="Content\Models\test_car_model.mtl">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Content\Models\test_car_model.obj">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+    <None Update="Content\Models\test_car_model.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
     <None Update="Content\MusicPack\PackConfigSample.xml">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
@@ -209,7 +218,6 @@
 	</ItemGroup>
 
 	<ItemGroup>
-	  <Compile Remove="Content\Models\**" />
 	  <Compile Remove="Content\Sprites\Furniture\**" />
 	  <Compile Remove="Content\Sprites\MainMenuScreen\**" />
 	  <Compile Remove="Content\T4CodeGenerators\**" />
@@ -217,7 +225,6 @@
 	  <Compile Remove="Engine\Generation\Items\**" />
 	  <Compile Remove="Engine\_3DUtility\**" />
 	  <Compile Remove="NewFolder\**" />
-	  <EmbeddedResource Remove="Content\Models\**" />
 	  <EmbeddedResource Remove="Content\Sprites\Furniture\**" />
 	  <EmbeddedResource Remove="Content\Sprites\MainMenuScreen\**" />
 	  <EmbeddedResource Remove="Content\T4CodeGenerators\**" />
@@ -225,7 +232,6 @@
 	  <EmbeddedResource Remove="Engine\Generation\Items\**" />
 	  <EmbeddedResource Remove="Engine\_3DUtility\**" />
 	  <EmbeddedResource Remove="NewFolder\**" />
-	  <None Remove="Content\Models\**" />
 	  <None Remove="Content\Sprites\Furniture\**" />
 	  <None Remove="Content\Sprites\MainMenuScreen\**" />
 	  <None Remove="Content\T4CodeGenerators\**" />

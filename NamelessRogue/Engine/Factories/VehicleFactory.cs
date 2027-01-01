@@ -29,6 +29,7 @@ namespace NamelessRogue.Engine.Factories
             vehicle.AddComponent(new OccupiesTile());
             vehicle.AddComponent(new AnimatedSpriteObject(SpriteLibrary.SpriteIdToPath["test_car"]));
             vehicle.AddComponent(new Description("Test car", ""));
+            vehicle.AddComponent(new Model3DReference() { ModelId = "test_car" });
             var holder = new ItemsHolder();
             var stats = new CharacterStats();
             stats.Health.Value = 100;

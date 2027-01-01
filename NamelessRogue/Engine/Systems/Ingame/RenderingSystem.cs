@@ -396,11 +396,12 @@ namespace NamelessRogue.Engine.Systems.Ingame
             new VertexElement(sizeof(float) * 11, VertexElementFormat.Vector2, VertexElementUsage.TextureCoordinate, 0)
         );
 
-       public static readonly VertexDeclaration TileModelVertexDeclaration = new VertexDeclaration
+        public static readonly VertexDeclaration TileModelVertexDeclaration = new VertexDeclaration
        (
            new VertexElement(0, VertexElementFormat.Vector3, VertexElementUsage.Position, 0),
            new VertexElement(sizeof(float) * 3, VertexElementFormat.Vector2, VertexElementUsage.TextureCoordinate, 0)
        );
+
 
         Dictionary<string, AtlasTileData> characterToTileDictionary;
         private float gameTime;
@@ -1015,18 +1016,18 @@ namespace NamelessRogue.Engine.Systems.Ingame
                 var sprite = sprited.Sprite;
                 if (vehicle != null)
                 {
-                    height *= vehicle.Height;
-                    width *= vehicle.Width;
-                    rotation = vehicle.DirectionNormal.ToAngle();
-                    //rotation = 1f;
-                    vehicle.DirectionNormal = Vector2.Rotate(vehicle.DirectionNormal, 0.01f);
-                    var origin = new Vector2(sprite.Width / 2, sprite.Height / 2);
+                //    height *= vehicle.Height;
+                //    width *= vehicle.Width;
+                //    rotation = vehicle.DirectionNormal.ToAngle();
+                //    //rotation = 1f;
+                //    vehicle.DirectionNormal = Vector2.Rotate(vehicle.DirectionNormal, 0.01f);
+                //    var origin = new Vector2(sprite.Width / 2, sprite.Height / 2);
 
-                    sprite.Draw(game, gameTime,
-                        new Vector2((screenPoint.X * tileWidth) + (tileWidth/2), (screenPoint.Y * tileHeight)+(tileWidth / 2)),
-                        new Vector2(width, height), 
-                        new Vector2(1f),
-                        origin, rotation, Microsoft.Xna.Framework.Color.White);
+                //    sprite.Draw(game, gameTime,
+                //        new Vector2((screenPoint.X * tileWidth) + (tileWidth/2), (screenPoint.Y * tileHeight)+(tileWidth / 2)),
+                //        new Vector2(width, height), 
+                //        new Vector2(1f),
+                //        origin, rotation, Microsoft.Xna.Framework.Color.White);
 
 
                 }

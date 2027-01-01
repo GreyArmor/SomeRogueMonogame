@@ -102,6 +102,27 @@ technique ColorTech
 	}
 }
 
+// per-object texture (e.g. model palette texture), separate from the shared tileAtlas
+Texture2D modelTexture;
+
+PixelToFrame ModelTexturePixelShader(VertexToPixel PSIn)
+{
+	PixelToFrame Output = (PixelToFrame)0;
+	float4 textureColor = modelTexture.Sample(textureSampler, PSIn.TextureCoordinate);
+	Output.Color = textureColor;
+	Output.Color.a = 1;
+	return Output;
+}
+
+technique ModelTexTech
+{
+	pass Pass0
+	{
+		VertexShader = compile vs_4_0 SimplestVertexShader();
+		PixelShader = compile ps_4_0 ModelTexturePixelShader();
+	}
+}
+
 technique ColorTechInstanced
 {
 	pass Pass0
